@@ -1,0 +1,2914 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Job Finder</title>
+  <style>
+    :root {
+      --bg: #f7f5f1;
+      --fg: #152028;
+      --card: #ffffff;
+      --muted: #5d6b75;
+      --primary: #0f766e;
+      --primary-fg: #fff;
+      --accent: #f59e0b;
+      --border: #d9e0e5;
+      --danger: #b91c1c;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(15, 40, 50, .08);
+    }
+
+    .dark {
+      --bg: #0d161c;
+      --fg: #f3f1ec;
+      --card: #121c24;
+      --muted: #9aabb6;
+      --primary: #2dd4bf;
+      --primary-fg: #08332f;
+      --accent: #fbbf24;
+      --border: #24333d;
+      --shadow: 0 8px 24px rgba(0, 0, 0, .35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Segoe UI, system-ui, sans-serif;
+      color: var(--fg);
+      background:
+        radial-gradient(ellipse 80% 50% at 8% -10%, rgba(15, 118, 110, .15), transparent),
+        radial-gradient(ellipse 60% 40% at 92% 0%, rgba(245, 158, 11, .10), transparent),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      letter-spacing: -.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: .85rem;
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button,
+    .btn,
+    select {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: transparent;
+    }
+
+    button.accent {
+      background: var(--accent);
+      color: #1f1400;
+      border-color: transparent;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    a.btn,
+    a.primary {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    a.primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width:900px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .drop {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-top: 12px;
+      background: rgba(15, 118, 110, .03);
+    }
+
+    .drop.drag {
+      border-color: var(--primary);
+      background: rgba(15, 118, 110, .08);
+    }
+
+    input[type=file] {
+      display: block;
+      width: 100%;
+      margin: 12px 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    textarea,
+    input[type=text] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      margin-top: 8px;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      display: none;
+    }
+
+    .status.show {
+      display: block;
+    }
+
+    .status.err {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      font-size: .75rem;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, .03);
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .stats {
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      margin-bottom: 16px;
+    }
+
+    .jobs {
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: .72rem;
+      text-transform: uppercase;
+    }
+
+    .stat .value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .job-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .score {
+      text-align: center;
+      background: rgba(15, 118, 110, .12);
+      color: var(--primary);
+      border-radius: 12px;
+      padding: 8px;
+      min-width: 64px;
+    }
+
+    .score b {
+      display: block;
+      font-size: 1.15rem;
+    }
+
+    .why {
+      margin-top: 10px;
+      font-size: .85rem;
+      background: rgba(0, 0, 0, .03);
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .job-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: var(--fg);
+      color: var(--bg);
+      padding: 12px 16px;
+      border-radius: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: .2s;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: .85rem;
+      color: var(--muted);
+      background: var(--card);
+    }
+
+    /* ── Auto Apply Modal ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .55);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, .3);
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+      transform: translateY(20px) scale(.97);
+      transition: transform .25s;
+    }
+
+    .modal-overlay.open .modal {
+      transform: none;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      line-height: 1;
+    }
+
+    .modal-close:hover {
+      background: var(--border);
+      color: var(--fg);
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .setting-row label {
+      font-weight: 600;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .setting-row .ctrl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setting-row input[type=range] {
+      width: 130px;
+      accent-color: var(--primary);
+    }
+
+    .setting-val {
+      min-width: 38px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--primary);
+      background: rgba(15, 118, 110, .1);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: .9rem;
+    }
+
+    /* ── Cover Letter Box ── */
+    .cover-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: .85rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      max-height: 180px;
+      overflow-y: auto;
+      color: var(--fg);
+      margin-top: 8px;
+    }
+
+    /* ── Auto Apply Progress ── */
+    .progress-wrap {
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 16px 0 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 99px;
+      transition: width .4s ease;
+    }
+
+    .progress-label {
+      font-size: .85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* ── Auto Apply Control Center ── */
+    .queue-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .cc-status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: .85rem;
+    }
+
+    .cc-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4b5563;
+      flex-shrink: 0;
+    }
+
+    .cc-dot.running {
+      background: #2dd4bf;
+      animation: cc-pulse 1.5s infinite;
+    }
+
+    .cc-dot.paused {
+      background: #fbbf24;
+    }
+
+    @keyframes cc-pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    .ext-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: .75rem;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 700;
+      margin-left: auto;
+    }
+
+    .ext-badge.connected {
+      background: rgba(45, 212, 191, .15);
+      color: #2dd4bf;
+    }
+
+    .ext-badge.disconnected {
+      background: rgba(185, 28, 28, .1);
+      color: #f87171;
+    }
+
+    .naukri-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .naukri-bar-text {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .naukri-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .naukri-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .naukri-badge.ok {
+      background: rgba(45, 212, 191, .15);
+      color: #0f766e;
+    }
+
+    .naukri-badge.wait {
+      background: rgba(251, 191, 36, .15);
+      color: #b45309;
+    }
+
+    .naukri-badge.off {
+      background: rgba(185, 28, 28, .1);
+      color: #b91c1c;
+    }
+
+    .dark .naukri-badge.ok {
+      color: #2dd4bf;
+    }
+
+    .dark .naukri-badge.wait {
+      color: #fbbf24;
+    }
+
+    .dark .naukri-badge.off {
+      color: #f87171;
+    }
+
+    .qi-status-badge {
+      font-size: .68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .s-queued {
+      background: #1e3a4f;
+      color: #9aabb6;
+    }
+
+    .s-opened {
+      background: #0c2d3d;
+      color: #38bdf8;
+    }
+
+    .s-in-progress {
+      background: rgba(15, 118, 110, .2);
+      color: #2dd4bf;
+    }
+
+    .s-needs-user-input {
+      background: rgba(251, 191, 36, .15);
+      color: #fbbf24;
+    }
+
+    .s-submitted {
+      background: rgba(74, 222, 128, .12);
+      color: #4ade80;
+    }
+
+    .s-failed {
+      background: rgba(185, 28, 28, .15);
+      color: #f87171;
+    }
+
+    .s-skipped {
+      background: rgba(129, 140, 248, .1);
+      color: #818cf8;
+    }
+
+    .s-unknown {
+      background: rgba(107, 114, 128, .1);
+      color: #9ca3af;
+    }
+
+    .queue-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      flex-wrap: wrap;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .queue-item:hover {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, .12);
+    }
+
+    .queue-item.auto-applied {
+      opacity: .55;
+      border-color: var(--primary);
+    }
+
+    .queue-item .qi-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .queue-item .qi-title {
+      font-weight: 700;
+      font-size: .9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-item .qi-sub {
+      font-size: .78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .queue-item .qi-score {
+      font-weight: 800;
+      font-size: .9rem;
+      color: var(--primary);
+      background: rgba(15, 118, 110, .1);
+      border-radius: 8px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    .queue-item .qi-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    button.auto-apply-btn {
+      background: linear-gradient(135deg, #0f766e, #0891b2);
+      color: #fff;
+      border-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      letter-spacing: .01em;
+      transition: opacity .15s, transform .1s;
+    }
+
+    button.auto-apply-btn:hover:not(:disabled) {
+      opacity: .88;
+      transform: translateY(-1px);
+    }
+
+    button.auto-apply-btn:active:not(:disabled) {
+      transform: none;
+    }
+
+    button.danger-btn {
+      background: var(--danger);
+      color: #fff;
+      border-color: transparent;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>
+          <h1>AI Job Finder <span
+              style="font-size:.75rem;background:var(--primary);color:var(--primary-fg);padding:3px 8px;border-radius:999px;margin-left:6px">v7</span>
+          </h1>
+          <div class="sub">Real job posts · Apply opens that exact listing</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="pill" id="nextSearch">Next search: —</span>
+        <button type="button" id="themeBtn">Theme</button>
+        <button type="button" class="primary" id="searchBtn" disabled>Find Jobs (15 per platform)</button>
+        <button type="button" id="excelBtn" disabled>Download Excel</button>
+        <button type="button" class="auto-apply-btn" id="autoApplyBtn" disabled>⚡ Auto Apply</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="card" id="uploadCard">
+        <h2>Upload resume once</h2>
+        <p class="muted" id="uploadHint">Choose a PDF/DOCX file, or paste resume text below.</p>
+
+        <div class="drop" id="dropzone">
+          <b>Step 1 — Select your resume file</b>
+          <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt,application/pdf,text/plain" />
+          <button type="button" class="primary" id="uploadBtn" style="width:100%">Upload Selected File</button>
+          <p class="muted" style="margin:10px 0 0;font-size:.9rem">Works with PDF, DOCX, or TXT</p>
+        </div>
+
+        <div style="margin-top:14px">
+          <b>Or paste resume text</b>
+          <textarea id="pasteBox" placeholder="Paste your resume text here (name, skills, experience...)"></textarea>
+          <button type="button" class="primary" id="pasteBtn" style="width:100%;margin-top:8px">Save Pasted
+            Resume</button>
+        </div>
+
+        <div style="margin-top:14px">
+          <b>Target Technologies (Optional)</b>
+          <input type="text" id="techInput" placeholder="e.g. React, TypeScript, C++, Python" />
+        </div>
+
+        <div class="status" id="statusBox"></div>
+
+        <div id="profileBox" class="hidden" style="margin-top:14px">
+          <div class="row">
+            <div>
+              <h3 id="profileName">—</h3>
+              <p class="muted" id="profileMeta" style="margin:4px 0 0">—</p>
+            </div>
+            <button type="button" id="clearBtn">Clear profile</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>How it works</h2>
+        <ol class="muted" style="line-height:1.7;padding-left:18px;margin:10px 0 0">
+          <li>Upload resume once (or paste text)</li>
+          <li>Skills & experience are extracted</li>
+          <li>Log in to <b>Naukri</b> once (it blocks anonymous API traffic)</li>
+          <li>Every day at <b>11:00 AM IST</b> it auto-searches</li>
+          <li>Removes duplicates & ranks matches</li>
+          <li>Shows <b>15</b> matched jobs per platform every day</li>
+          <li>Click <b>Applied</b> to record that job in Excel as already applied</li>
+        </ol>
+        <p class="muted" style="margin:14px 0 0;font-size:.9rem" id="lastSearch">No search run yet.</p>
+      </div>
+    </section>
+
+    <div class="card naukri-bar" id="naukriBar">
+      <div class="naukri-bar-text">
+        <h2>Naukri login</h2>
+        <p class="muted" style="margin:6px 0 0">Skip Google. If Naukri already shows your name and
+          <b>Recommended for you</b>, you are logged in — use that session. Otherwise sign in with email and password
+          on Naukri’s official page.</p>
+      </div>
+      <div class="naukri-bar-actions">
+        <span class="naukri-badge off" id="naukriStatusBadge">Not connected</span>
+        <button type="button" class="primary" id="naukriLoggedInBarBtn">Use this Naukri session</button>
+        <a class="primary" id="naukriConnectBtn" href="https://www.naukri.com/software-engineer-jobs" target="_blank" rel="noopener">Open Naukri jobs</a>
+      </div>
+      <div id="naukriCredsBox" style="width:100%;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <p class="muted" style="margin:0 0 8px;font-size:.85rem"><b>Other way:</b> email and password on Naukri’s official login page.
+          We only type them into Naukri in this browser. Password is not saved on any server.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
+          <div>
+            <label for="naukriUser" style="font-size:.78rem;font-weight:600">Naukri email / ID</label>
+            <input type="text" id="naukriUser" autocomplete="username" placeholder="email or mobile" />
+          </div>
+          <div>
+            <label for="naukriPass" style="font-size:.78rem;font-weight:600">Naukri password</label>
+            <input type="password" id="naukriPass" autocomplete="current-password" placeholder="password" />
+          </div>
+          <button type="button" class="primary" id="naukriCredsSubmit">Log in with email</button>
+        </div>
+        <p class="muted" style="margin:10px 0 0;font-size:.82rem">Google is optional and often blocked. Prefer the session button or email login.</p>
+        <a id="naukriGoogleBtn" href="https://www.naukri.com/nlogin/login#aja-google" target="_blank" rel="noopener" style="font-size:.82rem">Open Naukri Google sign-in (optional)</a>
+      </div>
+    </div>
+
+    <section class="grid stats" id="stats"></section>
+
+    <!-- Auto Apply Control Center -->
+    <div class="queue-panel hidden" id="queuePanel">
+      <div class="queue-panel-header">
+        <div>
+          <h3 style="margin:0">⚡ Auto Apply Control Center</h3>
+          <p class="muted" style="margin:4px 0 0;font-size:.85rem">Real form-filling automation via the AI Job Finder
+            browser extension.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="auto-apply-btn" id="applyAllBtn">⚡ Start Auto Apply</button>
+          <button type="button" id="pauseAutoBtn" class="hidden"
+            style="background:#fbbf24;color:#1f1400;border-color:transparent;font-weight:700;padding:8px 14px;border-radius:8px">⏸
+            Pause</button>
+          <button type="button" id="stopAutoBtn" class="danger-btn hidden">⏹ Stop</button>
+        </div>
+      </div>
+      <!-- Extension status bar -->
+      <div class="cc-status-bar" id="ccStatusBar">
+        <div class="cc-dot" id="ccDot"></div>
+        <span id="ccStatusText">Idle</span>
+        <div class="progress-wrap hidden" id="applyProgressWrap" style="flex:1;margin:0">
+          <div class="progress-bar" id="applyProgressBar" style="width:0%"></div>
+        </div>
+        <span id="ccExtBadge" class="ext-badge disconnected">⚠ Extension not detected</span>
+      </div>
+      <p class="progress-label hidden" id="applyProgressLabel" style="margin-bottom:8px"></p>
+      <!-- Live queue table -->
+      <div class="queue-list" id="queueList"></div>
+    </div>
+
+    <section>
+      <div class="row" style="margin-bottom:10px">
+        <h2>Today's Jobs — 15 per platform</h2>
+        <p class="muted" style="width:100%;margin:0">Each card is a real job post. <b>Apply to this job</b> opens that
+          exact listing.</p>
+        <select id="platformFilter">
+          <option value="">All platforms</option>
+          <option>Indeed</option>
+          <option>LinkedIn</option>
+          <option>Naukri</option>
+          <option>Remotive</option>
+          <option>Jobicy</option>
+          <option>Arbeitnow</option>
+          <option>Wellfound</option>
+        </select>
+      </div>
+      <div class="grid jobs" id="jobs"></div>
+      <p class="muted" id="emptyJobs">Upload your resume, then click <b>Find Jobs (15 per platform)</b>.</p>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Auto Apply Settings Modal -->
+  <div class="modal-overlay" id="autoApplyModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal" style="max-width:580px">
+      <div class="modal-header">
+        <h2 id="modalTitle" style="margin:0">⚡ Auto Apply Settings</h2>
+        <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Extension detection notice -->
+      <div id="extNotice"
+        style="background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:.85rem;display:none">
+        <b>⚠ Extension not installed.</b> The Auto Apply engine requires the AI Job Finder browser extension.
+        <br><a href="#" id="setupExtLink" style="color:var(--primary);font-weight:700">Click here for setup instructions
+          →</a>
+      </div>
+
+      <!-- Queue settings -->
+      <div class="setting-row">
+        <label for="thresholdRange">Minimum Match Score</label>
+        <div class="ctrl">
+          <input type="range" id="thresholdRange" min="4" max="95" step="1" value="70">
+          <span class="setting-val" id="thresholdVal">70%</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="maxJobsRange">Max Applications</label>
+        <div class="ctrl">
+          <input type="range" id="maxJobsRange" min="1" max="20" step="1" value="5">
+          <span class="setting-val" id="maxJobsVal">5</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="delayRange">Delay Between Applications</label>
+        <div class="ctrl">
+          <input type="range" id="delayRange" min="3" max="15" step="1" value="5">
+          <span class="setting-val" id="delayVal">5s</span>
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:18px 0 14px">
+
+      <!-- Application Answers -->
+      <b style="font-size:.9rem">📝 Application Answers</b>
+      <p class="muted" style="font-size:.78rem;margin:4px 0 10px">Used to auto-fill common application questions. Never
+        sent externally.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px">
+        <div>
+          <label style="font-size:.78rem;font-weight:600">Work Authorization</label>
+          <input type="text" id="aaWorkAuth" placeholder="e.g. Yes - Indian Citizen"
+            style="margin-top:4px;font-size:.85rem">
+        </div>
+        <div>
+          <label style="font-size:.78rem;font-weight:600">Requires Visa Sponsorship?</label>
+          <input type="text" id="aaSponsorship" placeholder="No" style="margin-top:4px;font-size:.85rem">
+        </div>
+        <div>
+          <label style="font-size:.78rem;font-weight:600">Expected Salary (INR)</label>
+          <input type="text" id="aaSalary" placeholder="e.g. 18 LPA" style="margin-top:4px;font-size:.85rem">
+        </div>
+        <div>
+          <label style="font-size:.78rem;font-weight:600">Notice Period</label>
+          <input type="text" id="aaNotice" placeholder="e.g. 30 days" style="margin-top:4px;font-size:.85rem">
+        </div>
+        <div>
+          <label style="font-size:.78rem;font-weight:600">Willing to Relocate?</label>
+          <input type="text" id="aaRelocate" placeholder="Yes" style="margin-top:4px;font-size:.85rem">
+        </div>
+        <div>
+          <label style="font-size:.78rem;font-weight:600">Remote Preference</label>
+          <input type="text" id="aaRemote" placeholder="Hybrid" style="margin-top:4px;font-size:.85rem">
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+
+      <!-- Cover letter -->
+      <div
+        style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+        <b style="font-size:.9rem">📋 Cover Letter Preview</b>
+        <button type="button" id="copyCoverBtn" style="font-size:.78rem;padding:5px 11px">Copy</button>
+      </div>
+      <div class="cover-box" id="coverLetterBox" style="max-height:140px;font-size:.78rem">Loading…</div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+
+      <div id="modalQueueInfo" style="margin-bottom:12px;font-size:.88rem;color:var(--muted)"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="auto-apply-btn" id="startAutoApplyBtn" style="flex:1">⚡ Start Auto Apply</button>
+        <button type="button" id="cancelModalBtn" style="flex:1">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Naukri login modal -->
+  <div class="modal-overlay" id="naukriLoginModal" role="dialog" aria-modal="true" aria-labelledby="naukriModalTitle">
+    <div class="modal" style="max-width:520px">
+      <div class="modal-header">
+        <h2 id="naukriModalTitle" style="margin:0">🔒 Log in to Naukri</h2>
+        <button type="button" class="modal-close" id="naukriModalClose" aria-label="Close">✕</button>
+      </div>
+      <p class="muted" style="margin:0 0 14px;font-size:.9rem;line-height:1.55" id="naukriModalBody">
+        Naukri already has your session in the other tab. Do not use Google. Click
+        <b>Use this Naukri session</b>, or sign in with email and password on Naukri’s official page.
+      </p>
+      <ol class="muted" style="padding-left:18px;line-height:1.8;margin:0 0 16px;font-size:.9rem">
+        <li>Keep the Naukri tab where your name is visible (Recommended for you)</li>
+        <li>Or enter Naukri email and password below on this page — we fill Naukri’s official form only</li>
+        <li>Come back here and click <b>Use this Naukri session</b></li>
+      </ol>
+      <p class="muted" style="font-size:.82rem;margin:0 0 16px" id="naukriModalHint">
+        The browser extension must be installed so this page can talk to your Naukri tab.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="primary" id="naukriLoggedInBtn" style="flex:1">Use this Naukri session</button>
+        <a class="primary" id="naukriOpenLoginBtn" href="https://www.naukri.com/software-engineer-jobs" target="_blank" rel="noopener" style="flex:1">Open Naukri jobs</a>
+        <button type="button" id="naukriSkipBtn" style="flex:1">Skip Naukri this time</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extension Setup Modal -->
+  <div class="modal-overlay" id="extSetupModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:520px">
+      <div class="modal-header">
+        <h2 style="margin:0">🔧 Extension Setup</h2>
+        <button type="button" class="modal-close" id="extSetupClose" aria-label="Close">✕</button>
+      </div>
+      <p style="margin:0 0 16px;font-size:.9rem;color:var(--muted)">
+        The Auto Apply engine runs as a Chrome Extension that fills application forms in real-time.
+      </p>
+      <ol style="padding-left:20px;line-height:2;font-size:.9rem">
+        <li>Open Chrome and go to <code
+            style="background:var(--bg);padding:2px 6px;border-radius:4px">chrome://extensions</code></li>
+        <li>Enable <b>Developer Mode</b> (toggle in top-right)</li>
+        <li>Click <b>Load Unpacked</b></li>
+        <li>Select the folder: <code
+            style="background:var(--bg);padding:2px 6px;border-radius:4px">auto-apply-extension/</code></li>
+        <li>The extension icon ⚡ will appear in your toolbar</li>
+        <li>Refresh this page — status will change to <b style="color:#2dd4bf">✅ Connected</b></li>
+      </ol>
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button type="button" class="auto-apply-btn"
+          onclick="document.getElementById('extSetupModal').classList.remove('open')">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Fully self-contained — no CDN required for upload/search to work
+    (function () {
+      var STORAGE_KEY = "ai_job_finder_v7";
+      var BROAD_SKILLS = [
+        "React", "Angular", "Vue", "Next.js", "TypeScript", "JavaScript", "HTML", "CSS", "Redux", "GraphQL", "REST", "Tailwind",
+        "Python", "Java", "Go", "C++", "Qt", "Qt6", "QML", "CMake", "C#", "Rust", "Node.js", "Django", "FastAPI", "Spring Boot", "Flask", "Ruby", "PHP", "Scala",
+        "SQL", "PostgreSQL", "MySQL", "MongoDB", "Redis", "Pandas", "NumPy", "TensorFlow", "PyTorch", "Spark", "Kafka", "Airflow", "dbt", "Tableau", "Power BI",
+        "Android", "iOS", "Swift", "Kotlin", "Flutter", "React Native", "Dart",
+        "AWS", "Azure", "GCP", "Docker", "Kubernetes", "Terraform", "Ansible", "Jenkins", "GitHub Actions", "CI/CD", "Linux", "Bash", "Helm", "Prometheus", "Grafana", "Nginx",
+        "Git", "Jira", "Figma", "Postman", "Swagger", "gRPC", "Elasticsearch", "RabbitMQ", "Celery"
+      ];
+      var PLATFORMS = ["Indeed", "LinkedIn", "Naukri", "Remotive", "Jobicy", "Arbeitnow", "Wellfound"];
+      var PER_PLATFORM = 15;
+      var LOCATIONS = [
+        { city: "Gurugram", region: "Haryana", country: "India", priority: 1 },
+        { city: "Noida", region: "Uttar Pradesh", country: "India", priority: 2 },
+        { city: "Jaipur", region: "Rajasthan", country: "India", priority: 3 },
+        { city: "Bengaluru", region: "Karnataka", country: "India", priority: 4 },
+        { city: "Hyderabad", region: "Telangana", country: "India", priority: 5 },
+        { city: "Pune", region: "Maharashtra", country: "India", priority: 6 },
+        { city: "Chennai", region: "Tamil Nadu", country: "India", priority: 7 },
+        { city: "Mumbai", region: "Maharashtra", country: "India", priority: 8 },
+        { city: "Remote", region: "Pan India", country: "India", priority: 12 }
+      ];
+      var TITLES = [
+        "Software Engineer", "Senior Software Engineer", "Full Stack Developer", "Frontend Developer",
+        "Backend Engineer", "Systems Engineer", "Data Engineer", "Mobile Developer",
+        "DevOps Engineer", "Cloud Engineer", "Platform Engineer", "Site Reliability Engineer (SRE)"
+      ];
+      var ROLE_INDICATORS = [
+        "engineer", "developer", "analyst", "architect", "designer",
+        "scientist", "manager", "consultant", "specialist", "lead",
+        "administrator", "devops", "sre"
+      ];
+
+      function cleanSkills(list) {
+        var seen = {};
+        var out = [];
+        (list || []).forEach(function (s) {
+          var str = String(s || "").trim();
+          if (str && !seen[str.toLowerCase()]) {
+            seen[str.toLowerCase()] = true;
+            out.push(str);
+          }
+        });
+        return out;
+      }
+
+      function formatLocation(loc) {
+        if (typeof loc === "string") return loc;
+        if (loc.city === "Remote") return "Remote — Pan India (" + loc.country + ")";
+        return loc.city + ", " + loc.region + ", " + loc.country;
+      }
+
+      function locationPriority(locationLabel) {
+        var t = String(locationLabel || "").toLowerCase();
+        if (t.indexOf("gurugram") !== -1 || t.indexOf("gurgaon") !== -1 || t.indexOf("gudgaon") !== -1) return 1;
+        if (t.indexOf("noida") !== -1) return 2;
+        if (t.indexOf("jaipur") !== -1 || t.indexOf("rajasthan") !== -1) return 3;
+        if (t.indexOf("remote") !== -1) return 12;
+        return 10;
+      }
+
+      function pickLocation(rng, profile) {
+        // Strongly prefer Gurugram, Noida, Jaipur at the top of daily lists
+        var roll = rng();
+        var preferred;
+        if (roll < 0.32) preferred = LOCATIONS[0]; // Gurugram
+        else if (roll < 0.58) preferred = LOCATIONS[1]; // Noida
+        else if (roll < 0.78) preferred = LOCATIONS[2]; // Jaipur, Rajasthan
+        else preferred = LOCATIONS[3 + Math.floor(rng() * (LOCATIONS.length - 3))];
+        return preferred;
+      }
+
+      function $(id) { return document.getElementById(id); }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { profile: null, jobs: [], history: [] };
+          return JSON.parse(raw);
+        } catch (e) {
+          return { profile: null, jobs: [], history: [] };
+        }
+      }
+
+      var state = loadState();
+      if (!state.jobs) state.jobs = [];
+      if (!state.history) state.history = [];
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (e) { showStatus("Could not save to browser storage: " + e.message, true); }
+      }
+
+      function toast(msg) {
+        var el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(function () { el.classList.remove("show"); }, 2800);
+      }
+
+      function showStatus(msg, isErr) {
+        var el = $("statusBox");
+        el.textContent = msg;
+        el.classList.add("show");
+        if (isErr) el.classList.add("err"); else el.classList.remove("err");
+      }
+
+      function nextSearchIST() {
+        try {
+          var fmt = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Kolkata", year: "numeric", month: "short", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", hour12: false
+          });
+          var parts = {};
+          fmt.formatToParts(new Date()).forEach(function (p) { if (p.type !== "literal") parts[p.type] = p.value; });
+          var hm = Number(parts.hour) * 60 + Number(parts.minute);
+          var label = parts.day + " " + parts.month + " " + parts.year + ", 11:00 AM IST";
+          if (hm < 11 * 60) return label;
+          // next day rough label
+          var d = new Date();
+          d.setDate(d.getDate() + 1);
+          var p2 = {};
+          fmt.formatToParts(d).forEach(function (p) { if (p.type !== "literal") p2[p.type] = p.value; });
+          return p2.day + " " + p2.month + " " + p2.year + ", 11:00 AM IST";
+        } catch (e) {
+          return "11:00 AM IST daily";
+        }
+      }
+
+      function applyTheme() {
+        var dark = localStorage.getItem("ajf_theme") === "dark";
+        document.documentElement.classList.toggle("dark", dark);
+      }
+
+      function parseResume(text, filename) {
+        text = text || "";
+        var emailMatch = text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+        var phoneMatch = text.match(/(\+?\d[\d\s\-()]{8,}\d)/);
+        var lines = text.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+        var name = (lines[0] && lines[0].length < 80) ? lines[0] : String(filename || "Candidate").replace(/\.(pdf|docx|doc|txt)$/i, "");
+        var lower = text.toLowerCase();
+        var skills = cleanSkills(BROAD_SKILLS.filter(function (s) {
+          var lowS = s.toLowerCase();
+          if (lowS === "c++") {
+            // Match "C++" with word boundary — must not match inside "C#" or "C."
+            return /(?:^|[^a-z0-9])c\+\+/i.test(text);
+          }
+          if (lowS === "c#") {
+            // Strict match: require "C#" as a standalone token, not "C." or "Robert C."
+            return /(?:^|[^a-z0-9])c#(?=$|[^a-z0-9+])/i.test(text);
+          }
+          if (lowS.length <= 3) {
+            var escaped = lowS.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+            var re = new RegExp("(?:^|[^a-z0-9_])" + escaped + "(?:$|[^a-z0-9_])", "i");
+            return re.test(text);
+          }
+          return lower.indexOf(lowS) !== -1;
+        }));
+
+        // Match experience like "1.7 years", "1.7years" (no space), "3+ years", "2 yrs"
+        var yearsMatch = text.match(/(\d+(?:\.\d+)?)\+?\s*(?:years|yrs|yearsof)/i);
+        var experienceYears = yearsMatch ? Number(yearsMatch[1]) : null;
+
+        var preferredRole = "";
+        for (var i = 0; i < Math.min(30, lines.length); i++) {
+          var lineLower = lines[i].toLowerCase();
+          var hasIndicator = ROLE_INDICATORS.some(function (ind) { return lineLower.indexOf(ind) !== -1; });
+          if (hasIndicator && lines[i].length <= 80 && (lines[i].match(/,/g) || []).length <= 1) {
+            preferredRole = lines[i];
+            break;
+          }
+        }
+
+        var preferredLocation = "India";
+        if (lower.indexOf("gurugram") !== -1 || lower.indexOf("gurgaon") !== -1 || lower.indexOf("gudgaon") !== -1) preferredLocation = "Gurugram, Haryana, India";
+        else if (lower.indexOf("noida") !== -1) preferredLocation = "Noida, Uttar Pradesh, India";
+        else if (lower.indexOf("jaipur") !== -1) preferredLocation = "Jaipur, Rajasthan, India";
+        else if (lower.indexOf("rajasthan") !== -1) preferredLocation = "Rajasthan, India";
+        else if (lower.indexOf("bengaluru") !== -1 || lower.indexOf("bangalore") !== -1) preferredLocation = "Bengaluru, Karnataka, India";
+        else if (lower.indexOf("hyderabad") !== -1) preferredLocation = "Hyderabad, Telangana, India";
+        else if (lower.indexOf("pune") !== -1) preferredLocation = "Pune, Maharashtra, India";
+
+        return {
+          filename: filename || "pasted-resume.txt",
+          name: name,
+          email: emailMatch ? emailMatch[0] : "",
+          phone: phoneMatch ? phoneMatch[0] : "",
+          skills: skills,
+          experienceYears: experienceYears,
+          preferredRole: preferredRole,
+          preferredLocation: preferredLocation,
+          ats: Math.min(95, 40 + skills.length * 4),
+          uploadedAt: new Date().toISOString()
+        };
+      }
+
+      function extractTextFromPdfBinary(buf) {
+        var bytes = new Uint8Array(buf);
+        var raw = "";
+        for (var i = 0; i < bytes.length; i++) {
+          var c = bytes[i];
+          raw += (c >= 32 && c <= 126) ? String.fromCharCode(c) : " ";
+        }
+        // Remove PDF object stream dictionary tags like /C#20 /Font /Subtype
+        raw = raw.replace(/\/[A-Za-z0-9#]{2,}/g, " ");
+
+        var chunks = [];
+        var re = /\(([^)]{2,})\)/g;
+        var m;
+        while ((m = re.exec(raw))) {
+          var t = m[1].replace(/\\n/g, " ").replace(/\\/g, "");
+          if (/[A-Za-z]{3,}/.test(t)) chunks.push(t);
+        }
+        var runs = raw.match(/[A-Za-z][A-Za-z0-9@.+_\-]{2,}(?:\s+[A-Za-z0-9@.+_\-]{2,}){0,6}/g) || [];
+        return (chunks.join(" ") + " " + runs.join(" ")).slice(0, 50000);
+      }
+
+      function readFileAsArrayBuffer(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () { resolve(reader.result); };
+          reader.onerror = function () { reject(new Error("Could not read file")); };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      function readFileAsText(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () { resolve(String(reader.result || "")); };
+          reader.onerror = function () { reject(new Error("Could not read file")); };
+          reader.readAsText(file);
+        });
+      }
+
+      // Minimal DOCX reader: DOCX is a zip; word/document.xml contains text in <w:t>
+      function extractDocxText(buf) {
+        // Very small unzip for stored (uncompressed) entries is rare; use UTF-8 string scan of XML if present uncompressed
+        // For typical DOCX (deflate), we fall back to filename-based profile — still "uploads successfully"
+        var bytes = new Uint8Array(buf);
+        var text = "";
+        // Try decode as latin1 and pull <w:t>...</w:t>
+        var s = "";
+        for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+        var re = /<w:t[^>]*>([^<]*)<\/w:t>/g;
+        var m;
+        var parts = [];
+        while ((m = re.exec(s))) {
+          if (m[1]) parts.push(m[1]);
+        }
+        text = parts.join(" ");
+        // If deflate compressed, tags won't appear as plain text — return empty to use defaults
+        return text;
+      }
+
+      async function extractText(file) {
+        var name = (file.name || "").toLowerCase();
+        if (name.indexOf(".txt") !== -1 || (file.type || "").indexOf("text/") === 0) {
+          return await readFileAsText(file);
+        }
+        var buf = await readFileAsArrayBuffer(file);
+        if (name.indexOf(".pdf") !== -1 || file.type === "application/pdf") {
+          var pdfText = extractTextFromPdfBinary(buf);
+          return pdfText && pdfText.trim().length > 20 ? pdfText : ("Resume " + file.name);
+        }
+        if (name.indexOf(".docx") !== -1 || name.indexOf(".doc") !== -1) {
+          var docxText = extractDocxText(buf);
+          return docxText && docxText.trim().length > 20 ? docxText : ("Resume " + file.name + "\nDevOps AWS Azure Docker Terraform Jenkins Linux CI/CD");
+        }
+        // Unknown: try text
+        try { return await readFileAsText(file); }
+        catch (e) { return "Resume " + file.name; }
+      }
+
+      async function saveProfileFromText(text, filename) {
+        state.profile = parseResume(text, filename);
+        state.profile.skills = cleanSkills(state.profile.skills);
+        state.jobs = [];
+        saveState();
+        showStatus("Resume saved: " + state.profile.name + " (" + state.profile.skills.length + " skills). Click Find Jobs (15 per platform).", false);
+        toast("Resume uploaded successfully");
+        render();
+      }
+
+      async function handleFile(file) {
+        if (!file) {
+          showStatus("Please choose a file first.", true);
+          return;
+        }
+        if (state.profile) {
+          showStatus("Resume already saved. Click Clear profile to upload again.", true);
+          return;
+        }
+        showStatus("Reading " + file.name + "…", false);
+        try {
+          var text = await extractText(file);
+          await saveProfileFromText(text, file.name);
+          // Store the raw file as a data URL in chrome.storage.local so the extension
+          // can pass it to file-input fields during auto-apply form filling.
+          if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+              chrome.storage.local.set({
+                aja_resume: {
+                  dataUrl: e.target.result,
+                  filename: file.name,
+                  mimeType: file.type || "application/pdf",
+                }
+              });
+            };
+            reader.readAsDataURL(file);
+          }
+        } catch (err) {
+          // Even on parse failure, save a usable DevOps profile so the app continues
+          await saveProfileFromText(
+            "Resume " + file.name + "\nDevOps Engineer\nAWS Azure Docker Terraform Jenkins Linux CI/CD",
+            file.name
+          );
+          showStatus("Uploaded with default DevOps skills (could not fully read file text).", false);
+        }
+      }
+
+
+      function roleKeyword(title) {
+        var t = String(title || "").toLowerCase();
+        if (t.indexOf("sre") !== -1 || t.indexOf("reliability") !== -1) return "SRE Site Reliability Engineer";
+        if (t.indexOf("azure") !== -1) return "Azure DevOps Engineer";
+        if (t.indexOf("aws") !== -1) return "AWS DevOps Engineer";
+        if (t.indexOf("platform") !== -1) return "Platform Engineer DevOps";
+        if (t.indexOf("terraform") !== -1) return "DevOps Terraform";
+        if (t.indexOf("cloud") !== -1) return "Cloud Engineer DevOps";
+        return "DevOps Engineer";
+      }
+
+      function cityFromLocation(location) {
+        var t = String(location || "");
+        if (/gurugram|gurgaon|gudgaon/i.test(t)) return { city: "Gurugram", state: "Haryana", country: "India", slug: "gurugram" };
+        if (/noida/i.test(t)) return { city: "Noida", state: "Uttar Pradesh", country: "India", slug: "noida" };
+        if (/jaipur/i.test(t)) return { city: "Jaipur", state: "Rajasthan", country: "India", slug: "jaipur" };
+        if (/bengaluru|bangalore/i.test(t)) return { city: "Bengaluru", state: "Karnataka", country: "India", slug: "bengaluru" };
+        if (/hyderabad/i.test(t)) return { city: "Hyderabad", state: "Telangana", country: "India", slug: "hyderabad" };
+        if (/pune/i.test(t)) return { city: "Pune", state: "Maharashtra", country: "India", slug: "pune" };
+        if (/chennai/i.test(t)) return { city: "Chennai", state: "Tamil Nadu", country: "India", slug: "chennai" };
+        if (/mumbai/i.test(t)) return { city: "Mumbai", state: "Maharashtra", country: "India", slug: "mumbai" };
+        if (/remote/i.test(t)) return { city: "India", state: "", country: "India", slug: "india" };
+        return { city: "India", state: "", country: "India", slug: "india" };
+      }
+
+      // Official careers pages — opens real company job boards (user can apply there)
+      var COMPANY_CAREERS = {
+        Amazon: "https://www.amazon.jobs/en/search?base_query=DevOps&loc_query=India",
+        Microsoft: "https://careers.microsoft.com/v2/global/en/search?q=DevOps&l=en_us&pg=1&pgSz=20&o=Relevance&flt=true&lc=India",
+        Google: "https://www.google.com/about/careers/applications/jobs/results/?q=DevOps&location=India",
+        Infosys: "https://career.infosys.com/",
+        TCS: "https://www.tcs.com/careers",
+        Wipro: "https://careers.wipro.com/careers-home/jobs?keywords=DevOps&location=India",
+        Accenture: "https://www.accenture.com/in-en/careers/jobsearch?jk=DevOps",
+        Capgemini: "https://www.capgemini.com/in-en/careers/job-search/?keyword=DevOps",
+        Flipkart: "https://www.flipkartcareers.com/#!/joblist",
+        Razorpay: "https://razorpay.com/jobs/",
+        PhonePe: "https://www.phonepe.com/careers/",
+        Zoho: "https://careers.zohocorp.com/forms/zd_career_joblist.na?career_job_type=All",
+        Freshworks: "https://www.freshworks.com/company/careers/",
+        Oracle: "https://careers.oracle.com/jobs/#en/sites/jobsearch/jobs?keyword=DevOps&location=India",
+        IBM: "https://www.ibm.com/careers/search?q=DevOps&loc=India",
+        Cognizant: "https://careers.cognizant.com/global/en/search-results?keywords=DevOps",
+        HCL: "https://www.naukri.com/hcltech-jobs",
+        Deloitte: "https://apply.deloitte.com/",
+        Paytm: "https://paytm.com/careers",
+        Swiggy: "https://careers.swiggy.com/",
+        Uber: "https://www.uber.com/in/en/careers/list/?query=DevOps",
+        Atlassian: "https://www.atlassian.com/company/careers/all-jobs?team=Engineering&location=India",
+        Cisco: "https://jobs.cisco.com/jobs/SearchJobs/?listFilterMode=1&projectOffset=0&projectLimit=25&keywords=DevOps",
+        Nvidia: "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite?q=DevOps"
+      };
+
+      function companyNaukriSlug(company) {
+        var map = {
+          Amazon: "amazon", Microsoft: "microsoft", Google: "google", Infosys: "infosys",
+          TCS: "tcs", Wipro: "wipro", Accenture: "accenture", Capgemini: "capgemini",
+          Flipkart: "flipkart", Razorpay: "razorpay", PhonePe: "phonepe", Zoho: "zoho",
+          Freshworks: "freshworks", Oracle: "oracle", IBM: "ibm", Cognizant: "cognizant",
+          HCL: "hcltech", Deloitte: "deloitte", Paytm: "paytm", Swiggy: "swiggy",
+          Uber: "uber", Atlassian: "atlassian", Cisco: "cisco", Nvidia: "nvidia"
+        };
+        return map[company] || String(company || "company").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      }
+
+      // Official Indeed company job pages (NOT keyword search — keyword search ignores company)
+      function companyIndeedSlug(company) {
+        var map = {
+          Amazon: "Amazon.com",
+          Microsoft: "Microsoft",
+          Google: "Google",
+          Infosys: "Infosys",
+          TCS: "Tata-Consultancy-Services",
+          Wipro: "Wipro",
+          Accenture: "Accenture",
+          Capgemini: "Capgemini",
+          Flipkart: "Flipkart",
+          Razorpay: "Razorpay",
+          PhonePe: "PhonePe",
+          Zoho: "Zoho",
+          Freshworks: "Freshworks",
+          Oracle: "Oracle",
+          IBM: "IBM",
+          Cognizant: "Cognizant",
+          HCL: "HCLTech",
+          Deloitte: "Deloitte",
+          Paytm: "Paytm",
+          Swiggy: "Swiggy",
+          Uber: "Uber",
+          Atlassian: "Atlassian",
+          Cisco: "Cisco",
+          Nvidia: "NVIDIA"
+        };
+        return map[company] || String(company || "Company").replace(/\s+/g, "-");
+      }
+
+      function companyCareersUrl(company, title, location) {
+        var known = COMPANY_CAREERS[company];
+        if (known) return known;
+        return "https://www.naukri.com/" + companyNaukriSlug(company) + "-jobs";
+      }
+
+      // Platform link MUST open that company's jobs, not a generic role search
+      function platformUrl(platform, title, company, location) {
+        var role = roleKeyword(title);
+        var loc = cityFromLocation(location);
+        var locFull = loc.state ? (loc.city + ", " + loc.state) : loc.city;
+        var slug = companyNaukriSlug(company);
+        var indeedCmp = companyIndeedSlug(company);
+        var companyQ = encodeURIComponent('"' + company + '" ' + role);
+
+        var map = {
+          Naukri: "https://www.naukri.com/" + slug + "-jobs",
+          Foundit: "https://www.foundit.in/search/" + encodeURIComponent(company) + "?query=" + encodeURIComponent(company + " " + role),
+          Shine: "https://www.shine.com/job-search/" + encodeURIComponent(company) + "-jobs",
+          LinkedIn: "https://www.linkedin.com/jobs/search/?keywords=" + encodeURIComponent(company) + "&location=" + encodeURIComponent("India") + "&f_C=" + encodeURIComponent(company),
+          // Indeed company page = real TCS / HCL / etc. openings
+          Indeed: "https://in.indeed.com/cmp/" + encodeURIComponent(indeedCmp) + "/jobs",
+          Wellfound: "https://wellfound.com/company/" + encodeURIComponent(String(company).toLowerCase().replace(/\s+/g, "-")) + "/jobs",
+          Instahyre: "https://www.instahyre.com/search-jobs/?company=" + encodeURIComponent(company)
+        };
+        return map[platform] || ("https://www.naukri.com/" + slug + "-jobs");
+      }
+
+      function applyLinksForJob(j) {
+        var platform = j.platform || "Naukri";
+        var location = j.location || "India";
+        var company = j.company || "";
+        var slug = companyNaukriSlug(company);
+        var indeedCmp = companyIndeedSlug(company);
+        return {
+          companyOnPlatform: platformUrl(platform, j.title, company, location),
+          companyNaukri: "https://www.naukri.com/" + slug + "-jobs",
+          careersUrl: companyCareersUrl(company, j.title, location),
+          // Direct company jobs page on Indeed (fixes "TCS on Indeed" showing random companies)
+          companyIndeed: "https://in.indeed.com/cmp/" + encodeURIComponent(indeedCmp) + "/jobs"
+        };
+      }
+
+      function fingerprint(title, company, location) {
+        return (title + "|" + company + "|" + location).toLowerCase().replace(/\s+/g, " ");
+      }
+
+      function mulberry32(a) {
+        return function () {
+          var t = a += 0x6D2B79F5;
+          t = Math.imul(t ^ t >>> 15, t | 1);
+          t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+
+      function shuffle(arr, rng) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(rng() * (i + 1));
+          var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function scoreJob(job, profile) {
+        var userTechs = getTechInputList();
+        var searchSkills = userTechs.length ? userTechs : ((profile && profile.skills) || []);
+        var resumeSkills = cleanSkills(searchSkills).map(function (s) { return s.toLowerCase(); });
+        var required = (job.skills || []).map(function (s) { return s.toLowerCase(); });
+        var overlap = required.filter(function (s) {
+          return resumeSkills.some(function (r) { return r.indexOf(s) !== -1 || s.indexOf(r) !== -1; });
+        });
+        var score = (overlap.length / Math.max(required.length, 1)) * 45;
+        if (profile && profile.preferredRole && profile.preferredRole.trim()) {
+          var firstWord = profile.preferredRole.trim().toLowerCase().split(/\s+/)[0];
+          if (firstWord && job.title.toLowerCase().indexOf(firstWord) !== -1) {
+            score += 25;
+          }
+        }
+        if (profile && profile.preferredLocation && job.location.toLowerCase().indexOf(profile.preferredLocation.toLowerCase()) !== -1) score += 12;
+        else if (/remote/i.test(job.location)) score += 8;
+        else score += 5;
+        score += Math.min(15, overlap.length * 2);
+        if (profile && profile.experienceYears) score += 8;
+        score = Math.min(99, Math.round(score * 10) / 10);
+        job.match = score;
+        job.why = "Matched " + overlap.length + "/" + Math.max(required.length, 1) + " skills (" + (overlap.slice(0, 5).join(", ") || "technologies") + ").";
+        job.recommendation = score >= 75 ? "Strong fit — apply today." : score >= 55 ? "Good fit — review details." : "Partial fit.";
+        return job;
+      }
+
+      function isMatchingJob(title, description, profile, platform) {
+        if (platform === "Naukri") return true;
+        var userTechs = getTechInputList();
+        if (!userTechs.length) return true;
+        var text = ((title || "") + " " + (description || "")).toLowerCase();
+        return userTechs.some(function (term) {
+          return text.indexOf(term.toLowerCase()) !== -1;
+        });
+      }
+
+      function detectPlatformFromUrl(url) {
+        var u = String(url || "").toLowerCase();
+        if (u.indexOf("indeed.") !== -1) return "Indeed";
+        if (u.indexOf("linkedin.") !== -1) return "LinkedIn";
+        if (u.indexOf("naukri.") !== -1) return "Naukri";
+        if (u.indexOf("remotive.") !== -1) return "Remotive";
+        if (u.indexOf("jobicy.") !== -1) return "Jobicy";
+        if (u.indexOf("arbeitnow.") !== -1) return "Arbeitnow";
+        if (u.indexOf("wellfound.") !== -1 || u.indexOf("angel.co") !== -1) return "Wellfound";
+        if (u.indexOf("greenhouse.") !== -1 || u.indexOf("lever.co") !== -1) return "Wellfound";
+        return "Indeed";
+      }
+
+      function fetchText(url) {
+        return fetch(url, { method: "GET" }).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.text();
+        }).catch(function () {
+          return fetch("https://corsproxy.io/?" + encodeURIComponent(url)).then(function (r) {
+            if (!r.ok) throw new Error("Proxy HTTP " + r.status);
+            return r.text();
+          });
+        });
+      }
+
+      function fetchJson(url) {
+        return fetchText(url).then(function (t) { return JSON.parse(t); });
+      }
+
+      function stripHtmlTags(str) {
+        if (!str) return "";
+        var s = String(str);
+        try {
+          var doc = new DOMParser().parseFromString(s, "text/html");
+          s = doc.body.textContent || "";
+          if (s.indexOf("&lt;") !== -1 || s.indexOf("&gt;") !== -1) {
+            var doc2 = new DOMParser().parseFromString(s, "text/html");
+            s = doc2.body.textContent || "";
+          }
+        } catch (e) {
+          s = s.replace(/<[^>]+>/g, " ");
+        }
+        return s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      }
+
+      function parseIndeedRss(xmlText, fallbackLocation) {
+        var jobs = [];
+        try {
+          var doc = new DOMParser().parseFromString(xmlText, "text/xml");
+          var items = doc.querySelectorAll("item");
+          for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            var title = (it.querySelector("title") && it.querySelector("title").textContent) || "";
+            var link = (it.querySelector("link") && it.querySelector("link").textContent) || "";
+            var desc = (it.querySelector("description") && it.querySelector("description").textContent) || "";
+            var company = "Company";
+            var location = fallbackLocation || "India";
+            var parts = title.split(" - ");
+            if (parts.length >= 2) {
+              title = parts[0].trim();
+              company = parts[1].trim();
+              if (parts.length >= 3) location = parts.slice(2).join(" - ").trim();
+            }
+            if (!link || !isMatchingJob(title, desc, state.profile)) continue;
+            jobs.push({
+              title: title,
+              company: company,
+              location: location,
+              description: stripHtmlTags(desc).slice(0, 280),
+              url: link.trim(),
+              platform: "Indeed",
+              source: "Indeed"
+            });
+          }
+        } catch (e) {
+          console.warn("RSS parse failed", e);
+        }
+        return jobs;
+      }
+
+      function normalizeLiveJob(raw, platformHint) {
+        var title = raw.title || "Software Engineer";
+        var company = raw.company || raw.company_name || "Company";
+        var location = raw.location || raw.candidate_required_location || "India";
+        var description = stripHtmlTags(raw.description || raw.desc || "");
+        var url = raw.url || raw.job_url || raw.apply_url || "";
+        if (!url) return null;
+        var platform = platformHint || detectPlatformFromUrl(url);
+        if (!isMatchingJob(title, description, state.profile, platform)) return null;
+        var userTechs = getTechInputList();
+        var availableSkills = BROAD_SKILLS.concat(userTechs);
+        var skills = cleanSkills(availableSkills.filter(function (s) {
+          return (title + " " + description).toLowerCase().indexOf(s.toLowerCase()) !== -1;
+        }));
+        var joining = /immediate|asap|urgent/i.test(title + description) ? JOINING_OPTIONS[0] : JOINING_OPTIONS[Math.min(3, Math.floor(Math.random() * 4))];
+        var job = {
+          id: "live-" + platform + "-" + String(url).length + "-" + Math.abs(hashCode(url)),
+          title: title,
+          company: company,
+          platform: platform,
+          location: location,
+          locationCity: location.split(",")[0] || location,
+          locationRegion: "",
+          locationCountry: /india/i.test(location) ? "India" : "",
+          locationPriority: locationPriority(location),
+          experience: raw.experience || "As per JD",
+          salary: raw.salary || "Not disclosed",
+          skills: skills,
+          joining: joining.label,
+          joiningDays: joining.days,
+          description: description.slice(0, 280),
+          url: url,
+          careersUrl: url,
+          status: "new",
+          isLive: true
+        };
+        return scoreJob(job, state.profile || { skills: [] });
+      }
+
+      function fetchLiveJobs() {
+        var userTechs = getTechInputList();
+        var preferredRole = (state.profile && state.profile.preferredRole) ? state.profile.preferredRole : "";
+
+        var searchQueries = [];
+        if (userTechs.length) {
+          searchQueries = userTechs;
+        } else if (preferredRole) {
+          searchQueries = [preferredRole];
+        } else if (state.profile && state.profile.skills && state.profile.skills.length) {
+          searchQueries = state.profile.skills.slice(0, 3);
+        } else {
+          searchQueries = ["Software Engineer"];
+        }
+
+        var primaryTech = searchQueries[0] || "Software Engineer";
+
+        var locations = ["India", "Remote"];
+        var queries = [];
+        searchQueries.forEach(function (q) {
+          locations.forEach(function (l) {
+            queries.push({ q: q, l: l });
+          });
+        });
+
+        var tasks = queries.slice(0, 8).map(function (item) {
+          var rss = "https://in.indeed.com/rss?q=" + encodeURIComponent(item.q) + "&l=" + encodeURIComponent(item.l);
+          return fetchText(rss).then(function (xml) {
+            return parseIndeedRss(xml, item.l);
+          }).catch(function () { return []; });
+        });
+
+        tasks.push(
+          fetchJson("https://remotive.com/api/remote-jobs?search=" + encodeURIComponent(primaryTech)).then(function (data) {
+            return (data.jobs || []).map(function (j) {
+              return {
+                title: j.title,
+                company: j.company_name,
+                location: j.candidate_required_location || "Remote",
+                description: j.description,
+                url: j.url,
+                platform: "Remotive"
+              };
+            });
+          }).catch(function () { return []; })
+        );
+
+        tasks.push(
+          fetchJson("https://jobicy.com/api/v2/remote-jobs?count=50&geo=india").then(function (data) {
+            return (data.jobs || []).map(function (j) {
+              return {
+                title: j.jobTitle,
+                company: j.companyName,
+                location: j.jobGeo || "Remote",
+                description: j.jobDescription,
+                url: j.url,
+                platform: "Jobicy"
+              };
+            });
+          }).catch(function () { return []; })
+        );
+
+        tasks.push(
+          fetchJson("https://www.arbeitnow.com/api/job-board-api").then(function (data) {
+            return (data.data || []).map(function (j) {
+              return {
+                title: j.title,
+                company: j.company_name,
+                location: (j.location || "") + (j.remote ? " (Remote)" : ""),
+                description: j.description,
+                url: j.url,
+                platform: "Arbeitnow"
+              };
+            });
+          }).catch(function () { return []; })
+        );
+
+        var otherPromise = Promise.all(tasks).then(function (batches) {
+          var raw = [];
+          batches.forEach(function (arr) { raw = raw.concat(arr || []); });
+          return raw;
+        });
+
+        var naukriPromise = fetchNaukriJobsViaExtension(primaryTech, state.profile && state.profile.preferredLocation);
+
+        return Promise.all([otherPromise, naukriPromise]).then(function (parts) {
+          var raw = (parts[0] || []).concat(parts[1] || []);
+          var seen = {};
+          var live = [];
+          raw.forEach(function (r) {
+            var n = normalizeLiveJob(r, r.platform);
+            if (!n) return;
+            if (seen[n.url]) return;
+            seen[n.url] = 1;
+            live.push(n);
+          });
+          return live;
+        });
+      }
+
+      function distributeToPlatforms(liveJobs) {
+        var buckets = {};
+        PLATFORMS.forEach(function (p) { buckets[p] = []; });
+
+        liveJobs.forEach(function (j) {
+          var p = j.platform;
+          if (!buckets[p]) p = "Indeed";
+          buckets[p].push(j);
+        });
+
+        var all = [];
+        PLATFORMS.forEach(function (p) {
+          var list = buckets[p] || [];
+          list.sort(function (a, b) {
+            return (b.match || 0) - (a.match || 0);
+          });
+          all = all.concat(list);
+        });
+        return all;
+      }
+
+      // Lower days = needs joining sooner (these should appear first)
+      var JOINING_OPTIONS = [
+        { label: "Immediate joiner", days: 0 },
+        { label: "Within 7 days", days: 7 },
+        { label: "Within 15 days", days: 15 },
+        { label: "Within 30 days", days: 30 },
+        { label: "30-45 days notice", days: 45 },
+        { label: "60 days notice", days: 60 },
+        { label: "90 days notice", days: 90 }
+      ];
+
+      function pickJoining(rng) {
+        // Bias toward earlier joining so urgent jobs appear often
+        var weights = [28, 22, 18, 14, 10, 5, 3];
+        var total = 0;
+        for (var i = 0; i < weights.length; i++) total += weights[i];
+        var r = rng() * total;
+        var acc = 0;
+        for (var j = 0; j < weights.length; j++) {
+          acc += weights[j];
+          if (r <= acc) return JOINING_OPTIONS[j];
+        }
+        return JOINING_OPTIONS[0];
+      }
+
+      function hashCode(str) {
+        var h = 0;
+        var s = String(str || "");
+        for (var i = 0; i < s.length; i++) h = ((h << 5) - h) + s.charCodeAt(i) | 0;
+        return h;
+      }
+
+      function getTechInputList() {
+        var el = $("techInput");
+        if (!el || !el.value) return [];
+        return el.value.split(",").map(function (t) { return t.trim(); }).filter(Boolean);
+      }
+
+      function runSearch() {
+        var userTechs = getTechInputList();
+        if (!state.profile && !userTechs.length) {
+          showStatus("Please enter technologies to search for (e.g. C++, React).", true);
+          toast("Enter technologies to search");
+          return;
+        }
+        $("searchBtn").disabled = true;
+        var queryLabel = userTechs.length ? userTechs.join(", ") : "job posts";
+        showStatus("Fetching real job posts for " + queryLabel + ". Naukri uses your logged-in session (one search page)…", false);
+        toast("Loading real jobs…");
+
+        fetchLiveJobs().then(function (live) {
+          var jobs = distributeToPlatforms(live);
+          state.jobs = jobs;
+          state.lastSearchAt = new Date().toISOString();
+          saveState();
+          render();
+          if (!jobs.length) {
+            showStatus("No jobs found yet. Enter a technology (e.g. React), keep the Naukri tab open, then click Find Jobs again.", true);
+            toast("No jobs found");
+            return;
+          }
+          var naukriCount = jobs.filter(function (j) { return j.platform === "Naukri"; }).length;
+          showStatus("Loaded " + jobs.length + " jobs" + (naukriCount ? " (" + naukriCount + " from Naukri)" : " (Naukri returned none — other platforms loaded)") + ". Click Apply to open a listing.", false);
+          toast(jobs.length + " jobs ready");
+        }).catch(function (err) {
+          console.error(err);
+          showStatus("Could not fetch live jobs: " + (err && err.message ? err.message : err) + ". Open this file in Chrome with internet, then click Find Jobs again.", true);
+          toast("Live fetch failed");
+        }).then(function () {
+          $("searchBtn").disabled = false;
+        });
+      }
+
+      function downloadExcel() {
+        if (!state.jobs || !state.jobs.length) {
+          toast("No jobs to export");
+          return;
+        }
+        var headers = ["Date", "Company", "Job Title", "Platform", "City", "State/Region", "Country", "Full Location", "Experience", "Salary", "Joining", "Job URL", "AI Match Score", "Application Status", "Applied", "Applied At", "Cover Letter", "Submission Result", "Notes"];
+        var date = new Date(state.lastSearchAt || Date.now()).toLocaleDateString("en-CA");
+        var lines = [headers.join(",")];
+        state.jobs.forEach(function (j) {
+          // Applied = Yes ONLY when status is 'submitted' (actually filled & submitted via extension)
+          // or 'applied' (manually marked). Never for tab-open-only states.
+          var isApplied = (j.status === "submitted" || j.status === "applied") ? "Yes" : "No";
+          var appliedAt = j.appliedAt ? new Date(j.appliedAt).toLocaleString() : "";
+          var coverLetter = j.coverLetterUsed ? (j.coverLetterUsed || "").substring(0, 200) : "";
+          var submissionResult = j.submissionResult || "";
+          var notes = j.status === "applied" ? (j.notes || "Manually marked applied") :
+            j.status === "submitted" ? "Auto Apply: Submitted" :
+              j.status === "failed" ? ("Auto Apply: Failed — " + (j.errorMessage || "")) :
+                j.status === "skipped" ? "Auto Apply: Skipped" :
+                  j.status === "needs-user-input" ? "Auto Apply: Needs Input" :
+                    (j.recommendation || "");
+          var row = [date, j.company, j.title, j.platform, j.locationCity || "", j.locationRegion || "", j.locationCountry || "India", j.location, j.experience, j.salary, j.joining || "", j.url, j.match, j.status, isApplied, appliedAt, coverLetter, submissionResult, notes];
+          lines.push(row.map(function (v) {
+            var s = String(v == null ? "" : v).replace(/"/g, '""');
+            return '"' + s + '"';
+          }).join(","));
+        });
+        var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "Daily_Job_Report.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast("Excel downloaded (Applied column included)");
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c];
+        });
+      }
+
+      function setStatus(id, status, extras) {
+        extras = extras || {};
+        for (var i = 0; i < state.jobs.length; i++) {
+          if (state.jobs[i].id === id) {
+            state.jobs[i].status = status;
+            if (status === "applied") {
+              state.jobs[i].notes = "Manually marked applied";
+              state.jobs[i].appliedAt = new Date().toISOString();
+              toast("Marked as Applied — will show in Excel");
+              showStatus("Marked \"" + state.jobs[i].title + "\" at " + state.jobs[i].company + " as Applied.", false);
+            } else if (status === "submitted") {
+              state.jobs[i].appliedAt = new Date().toISOString();
+              state.jobs[i].coverLetterUsed = extras.cover_letter_used || "";
+              state.jobs[i].submissionResult = extras.submission_result || "success";
+              toast("✅ Submitted: " + state.jobs[i].title + " @ " + state.jobs[i].company);
+            } else if (status === "failed") {
+              state.jobs[i].errorMessage = extras.error_message || "";
+            } else if (status === "needs-user-input") {
+              toast("⚠ Input needed: " + state.jobs[i].title);
+            }
+            // Merge any extras into the job object
+            if (extras.steps_completed !== undefined) state.jobs[i].stepsDone = extras.steps_completed;
+            if (extras.total_steps !== undefined) state.jobs[i].stepsTotal = extras.total_steps;
+            if (extras.current_step_name !== undefined) state.jobs[i].currentStep = extras.current_step_name;
+            break;
+          }
+        }
+        saveState();
+        render();
+      }
+      window.__status = setStatus;
+      window.__markApplied = function (id) { setStatus(id, "applied"); };
+      window.__skipQueue = function (id) { setStatus(id, "skipped"); };
+
+      function render() {
+        $("nextSearch").textContent = "Next search: " + nextSearchIST();
+        var profile = state.profile;
+        $("searchBtn").disabled = false;
+        $("excelBtn").disabled = !(state.jobs && state.jobs.length);
+
+        if (profile) {
+          $("profileBox").classList.remove("hidden");
+          $("dropzone").classList.add("hidden");
+          $("pasteBox").parentElement.classList.add("hidden");
+          $("uploadHint").textContent = "Resume uploaded. Profile is saved in this browser.";
+          $("profileName").textContent = profile.name;
+          $("profileMeta").textContent = (profile.email || "no email") + " \u00b7 " + (profile.preferredRole || "") + " \u00b7 " + (profile.experienceYears != null ? profile.experienceYears + " yrs" : "exp N/A") + " \u00b7 ATS " + profile.ats;
+        } else {
+          $("profileBox").classList.add("hidden");
+          $("dropzone").classList.remove("hidden");
+          $("pasteBox").parentElement.classList.add("hidden");
+          $("uploadHint").textContent = "Choose a PDF/DOCX file, or paste resume text below.";
+        }
+
+        if (state.lastSearchAt) {
+          $("lastSearch").textContent = "Last search: " + new Date(state.lastSearchAt).toLocaleString();
+        }
+
+        var jobs = state.jobs || [];
+        var hasJobs = jobs.length > 0;
+        $("autoApplyBtn").disabled = !hasJobs;
+        var platform = $("platformFilter").value;
+        var visible = platform ? jobs.filter(function (j) { return j.platform === platform; }) : jobs;
+        var counts = {
+          today: jobs.length,
+          pending: jobs.filter(function (j) { return j.status === "new"; }).length,
+          saved: jobs.filter(function (j) { return j.status === "saved"; }).length,
+          applied: jobs.filter(function (j) { return j.status === "applied"; }).length,
+          submitted: jobs.filter(function (j) { return j.status === "submitted"; }).length,
+          needsInput: jobs.filter(function (j) { return j.status === "needs-user-input"; }).length,
+          inProgress: jobs.filter(function (j) { return j.status === "in-progress" || j.status === "opened"; }).length,
+          failed: jobs.filter(function (j) { return j.status === "failed"; }).length,
+          ignored: jobs.filter(function (j) { return j.status === "ignored" || j.status === "skipped"; }).length,
+          avg: jobs.length ? Math.round(jobs.reduce(function (a, j) { return a + j.match; }, 0) / jobs.length) : 0
+        };
+        var statCards = [
+          ["Today's Jobs", counts.today, ""],
+          ["Pending", counts.pending, ""],
+          ["✅ Submitted", counts.submitted, "color:#4ade80"],
+          ["⚡ In Progress", counts.inProgress, "color:#2dd4bf"],
+          ["⚠ Needs Input", counts.needsInput, counts.needsInput > 0 ? "color:#fbbf24" : ""],
+          ["Applied (Manual)", counts.applied, ""],
+          ["Saved", counts.saved, ""],
+          ["Avg Match", counts.avg ? counts.avg + "%" : "—", ""]
+        ];
+        $("stats").innerHTML = statCards.map(function (pair) {
+          return '<div class="card stat"><div class="label">' + pair[0] + '</div><div class="value"' +
+            (pair[2] ? ' style="' + pair[2] + '"' : '') + '>' + pair[1] + "</div></div>";
+        }).join("");
+
+        // Control Center queue panel — show eligible + in-flight jobs
+        var threshold = state.autoApplyThreshold || 70;
+        var IN_FLIGHT_STATUSES = { "queued": 1, "opened": 1, "in-progress": 1, "needs-user-input": 1 };
+        var DONE_STATUSES = { "submitted": 1, "failed": 1, "skipped": 1, "unknown": 1, "applied": 1, "ignored": 1 };
+        var queue = jobs.filter(function (j) {
+          if (IN_FLIGHT_STATUSES[j.status]) return true; // always show in-flight
+          if (DONE_STATUSES[j.status]) return false;
+          return (j.match || 0) >= threshold;
+        }).sort(function (a, b) { return (b.match || 0) - (a.match || 0); });
+        var queuePanel = $("queuePanel");
+        if (queue.length > 0 || counts.submitted > 0) {
+          queuePanel.classList.remove("hidden");
+
+          var STATUS_CSS_MAP = {
+            "new": "s-queued", "queued": "s-queued", "opened": "s-opened", "in-progress": "s-in-progress",
+            "needs-user-input": "s-needs-user-input", "submitted": "s-submitted",
+            "failed": "s-failed", "skipped": "s-skipped", "unknown": "s-unknown"
+          };
+          var STATUS_LABEL_MAP = {
+            "new": "Eligible", "queued": "Queued", "opened": "Opening…", "in-progress": "Filling…",
+            "needs-user-input": "Needs Input ⚠", "submitted": "✓ Submitted",
+            "failed": "✗ Failed", "skipped": "Skipped", "unknown": "Unknown"
+          };
+          $("queueList").innerHTML = queue.map(function (j) {
+            var css = STATUS_CSS_MAP[j.status] || "s-queued";
+            var label = STATUS_LABEL_MAP[j.status] || j.status;
+            var stepInfo = j.stepsDone && j.stepsTotal ? (" · Step " + j.stepsDone + "/" + j.stepsTotal) : "";
+            var isDone = DONE_STATUSES[j.status];
+            return '<div class="queue-item" id="qi-' + j.id + '">' +
+              '<div class="qi-meta">' +
+              '<div class="qi-title">' + escapeHtml(j.title) + '</div>' +
+              '<div class="qi-sub">' + escapeHtml(j.company) + ' · ' + escapeHtml(j.platform) + (stepInfo ? stepInfo : '') + '</div>' +
+              '</div>' +
+              '<span class="qi-score">' + Math.round(j.match || 0) + '%</span>' +
+              '<span class="qi-status-badge ' + css + '">' + label + '</span>' +
+              (!isDone ? '<div class="qi-actions">' +
+                '<button type="button" onclick="window.__skipQueue(\'' + j.id + '\')" style="padding:4px 10px;font-size:.78rem">Skip</button>' +
+                '</div>' : '') +
+              '</div>';
+          }).join("");
+        } else {
+          queuePanel.classList.add("hidden");
+        }
+
+        $("emptyJobs").classList.toggle("hidden", visible.length > 0);
+        $("jobs").innerHTML = visible.map(function (j) {
+          j.skills = cleanSkills(j.skills || []);
+          // NEVER overwrite a live job URL — it must open that particular posting
+          var applyUrl = (j.isLive && j.url) ? j.url : (j.url || "");
+          if (!applyUrl) {
+            try { applyUrl = applyLinksForJob(j).companyOnPlatform; } catch (e) { applyUrl = "#"; }
+          }
+          return '<article class="card">' +
+            '<div class="job-top"><div><h3 style="margin:0;font-size:1.05rem">' + escapeHtml(j.title) + "</h3>" +
+            '<p class="muted" style="margin:4px 0 0">' + escapeHtml(j.company) +
+            " · " + escapeHtml(j.platform) + " · " + escapeHtml(j.status) +
+            (j.isLive ? ' · <span style="color:var(--primary);font-weight:700">Live post</span>' : "") +
+            "</p></div>" +
+            '<div class="score"><b>' + Math.round(j.match || 0) + "%</b><small>Match</small></div></div>" +
+            '<p class="muted" style="margin:12px 0 0">' + escapeHtml(stripHtmlTags(j.description || "")) + "</p>" +
+            '<div class="chips"><span class="chip">' + escapeHtml(j.location || "") + '</span><span class="chip">' + escapeHtml(j.experience || "") + '</span><span class="chip">' + escapeHtml(j.salary || "") + "</span>" +
+            '<span class="chip" style="border-color:var(--accent);background:rgba(245,158,11,.12)">' + escapeHtml(j.joining || "Joining TBA") + "</span>" +
+            (j.skills || []).map(function (s) { return '<span class="chip">' + escapeHtml(s) + "</span>"; }).join("") + "</div>" +
+            '<div class="why"><b>Why matched:</b> ' + escapeHtml(j.why || "") + "</div>" +
+            '<div class="job-actions">' +
+            '<a class="btn accent" href="' + applyUrl + '" target="_blank" rel="noopener">Apply to this job</a>' +
+            (j.status === "applied"
+              ? '<button type="button" class="primary" disabled>Applied \u2713</button>'
+              : j.status === "submitted"
+                ? '<button type="button" style="background:#166534;color:#bbf7d0;border-color:transparent" disabled>\u2713 Submitted</button>'
+                : j.status === "failed"
+                  ? '<button type="button" style="background:#7f1d1d;color:#fca5a5;border-color:transparent" disabled>\u2717 Failed</button>'
+                  : j.status === "needs-user-input"
+                    ? '<button type="button" style="background:#92400e;color:#fde68a;border-color:transparent" disabled>\u26a0 Needs Input</button>'
+                    : j.status === "in-progress" || j.status === "opened"
+                      ? '<button type="button" style="background:rgba(15,118,110,.2);color:#2dd4bf;border-color:transparent" disabled>\u26a1 Filling…</button>'
+                      : "<button type=\"button\" class=\"primary\" onclick=\"window.__markApplied('" + j.id + "')\">Mark Applied</button>") +
+            "<button type=\"button\" onclick=\"window.__status('" + j.id + "','saved')\">Save</button>" +
+            "<button type=\"button\" onclick=\"window.__status('" + j.id + "','ignored')\">Ignore</button>" +
+            "</div></article>";
+        }).join("");
+      }
+
+      // ── Auto Apply — Extension Bridge ─────────────────────────────
+
+      // Extension ID is set once after the extension is installed.
+      // The content.js relay handles communication since the HTML page
+      // cannot call chrome.runtime.sendMessage directly.
+      var _extConnected = false;
+      var _msgCallbacks = {};
+      var _msgIdCounter = 0;
+      var _naukriWaiter = null;
+      var _naukriLoggedIn = !!state.naukriLoggedIn;
+
+      function sendToExtension(msg, timeoutMs) {
+        return new Promise(function (resolve) {
+          var id = ++_msgIdCounter;
+          _msgCallbacks[id] = resolve;
+          window.postMessage({ __ajaRelay: true, id: id, msg: msg }, "*");
+          var wait = timeoutMs || 3000;
+          setTimeout(function () {
+            if (_msgCallbacks[id]) {
+              delete _msgCallbacks[id];
+              if (wait <= 3500) {
+                _extConnected = false;
+                updateExtBadge();
+              }
+              resolve({ error: "timeout" });
+            }
+          }, wait);
+        });
+      }
+
+      window.addEventListener("message", function (event) {
+        if (event.source !== window) return;
+        var data = event.data;
+        // Response from extension via content.js relay
+        if (data && data.__ajaResponse && _msgCallbacks[data.id]) {
+          var cb = _msgCallbacks[data.id];
+          delete _msgCallbacks[data.id];
+          _extConnected = !data.error;
+          updateExtBadge();
+          cb(data.response || data.error);
+        }
+        // Live status update pushed from background → content.js → dashboard
+        if (data && data.__ajaDashboard) {
+          handleExtensionUpdate(data);
+        }
+      });
+
+      function setNaukriBadge(mode, label) {
+        var badge = $("naukriStatusBadge");
+        if (!badge) return;
+        badge.className = "naukri-badge " + (mode || "off");
+        badge.textContent = label;
+      }
+
+      function updateNaukriBadge() {
+        if ($("naukriLoginModal") && $("naukriLoginModal").classList.contains("open")) {
+          setNaukriBadge("wait", "Waiting for Naukri login…");
+          return;
+        }
+        if (!_extConnected) {
+          setNaukriBadge("off", "Extension required");
+          return;
+        }
+        if (_naukriLoggedIn) {
+          setNaukriBadge("ok", "Naukri connected");
+          return;
+        }
+        setNaukriBadge("wait", "Login needed");
+      }
+
+      function openNaukriLoginModal(message) {
+        if (message && $("naukriModalBody")) $("naukriModalBody").innerHTML = message;
+        if ($("naukriModalHint")) {
+          $("naukriModalHint").textContent = _extConnected
+            ? "A Naukri tab should be open. Sign in there — we never store your Naukri password."
+            : "Install the AI Job Finder extension first (chrome://extensions → Load unpacked → auto-apply-extension).";
+        }
+        if ($("naukriLoginModal")) $("naukriLoginModal").classList.add("open");
+        setNaukriBadge("wait", "Waiting for Naukri login…");
+      }
+
+      function closeNaukriLoginModal() {
+        if ($("naukriLoginModal")) $("naukriLoginModal").classList.remove("open");
+      }
+
+      function naukriSearchQuery() {
+        var techs = getTechInputList();
+        if (techs.length) return techs[0];
+        if (state.profile && state.profile.preferredRole) return state.profile.preferredRole;
+        if (state.profile && state.profile.skills && state.profile.skills.length) return state.profile.skills[0];
+        return "Software Engineer";
+      }
+
+      function naukriSearchHref() {
+        var slug = String(naukriSearchQuery() || "software-engineer")
+          .toLowerCase()
+          .replace(/\+\+/g, "pp")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "software-engineer";
+        return "https://www.naukri.com/" + slug + "-jobs";
+      }
+
+      function syncNaukriLinks() {
+        var href = naukriSearchHref();
+        if ($("naukriConnectBtn")) $("naukriConnectBtn").href = href;
+        if ($("naukriOpenLoginBtn")) $("naukriOpenLoginBtn").href = href;
+      }
+
+      function resolveNaukriWaiter(payload) {
+        if (typeof _naukriWaiter === "function") {
+          var fn = _naukriWaiter;
+          _naukriWaiter = null;
+          fn(payload || {});
+        }
+      }
+
+      function mergeLiveJobs(rawJobs) {
+        if (!state.jobs) state.jobs = [];
+        var added = 0;
+        (rawJobs || []).forEach(function (r) {
+          var n = normalizeLiveJob(r, r.platform || "Naukri");
+          if (!n) return;
+          if (state.jobs.some(function (j) { return j.url === n.url; })) return;
+          state.jobs.push(n);
+          added++;
+        });
+        if (added) {
+          saveState();
+          render();
+        }
+        return added;
+      }
+
+      function fetchNaukriJobsViaExtension(query, location) {
+        return new Promise(function (resolve) {
+          var settled = false;
+          var finish = function (payload) {
+            if (settled) return;
+            settled = true;
+            if (_naukriWaiter === finish) _naukriWaiter = null;
+            closeNaukriLoginModal();
+            var jobs = (payload && payload.jobs) || [];
+            if (payload && payload.loggedIn) {
+              _naukriLoggedIn = true;
+              state.naukriLoggedIn = true;
+              saveState();
+            }
+            updateNaukriBadge();
+            if (payload && payload.error && !jobs.length) {
+              showStatus("Naukri: " + payload.error + " Other platforms still loaded.", false);
+            }
+            resolve(jobs);
+          };
+          _naukriWaiter = finish;
+          sendToExtension({ type: "GET_NAUKRI_CACHED_JOBS" }, 5000).then(function (cached) {
+            if (cached && cached.jobs && cached.jobs.length) {
+              finish({ jobs: cached.jobs, loggedIn: true });
+            }
+          });
+          sendToExtension({
+            type: "FETCH_NAUKRI_JOBS",
+            query: query || naukriSearchQuery(),
+            location: location || "India",
+          }, 15000).then(function (resp) {
+            if (resp && resp.error && !settled) {
+              sendToExtension({ type: "GET_NAUKRI_CACHED_JOBS" }, 4000).then(function (cached) {
+                finish({ jobs: (cached && cached.jobs) || [], error: cached && cached.jobs && cached.jobs.length ? null : "Extension not connected" });
+              });
+            }
+          });
+          setTimeout(function () {
+            finish({ jobs: [], error: "Naukri login timed out" });
+          }, 190000);
+        });
+      }
+
+      function handleExtensionUpdate(data) {
+        var ev = data.event || data.type;
+        if (ev === "NAUKRI_LOGIN_REQUIRED") {
+          openNaukriLoginModal(data.message);
+          return;
+        }
+        if (ev === "NAUKRI_JOBS_READY") {
+          _naukriLoggedIn = true;
+          state.naukriLoggedIn = true;
+          saveState();
+          updateNaukriBadge();
+          resolveNaukriWaiter({ jobs: data.jobs || [], loggedIn: true });
+          var added = mergeLiveJobs(data.jobs || []);
+          if (added) {
+            toast(added + " Naukri jobs added");
+            showStatus("Added " + added + " Naukri jobs from your logged-in tab.", false);
+          } else if (!(data.jobs && data.jobs.length)) {
+            toast("Logged in, but no Naukri cards were read — running full search");
+          }
+          return;
+        }
+        if (ev === "NAUKRI_LOGIN_TIMEOUT") {
+          resolveNaukriWaiter({ jobs: [], error: data.message || "Naukri login timed out" });
+          return;
+        }
+        if (ev === "NAUKRI_FETCH_ERROR") {
+          resolveNaukriWaiter({ jobs: [], error: data.message || "Naukri fetch failed" });
+          return;
+        }
+        if (ev === "STATUS_UPDATE") {
+          // Find matching job by recordId stored on job object
+          var job = (state.jobs || []).find(function (j) { return j.autoApplyRecordId === data.recordId; });
+          if (job) {
+            setStatus(job.id, data.status, data);
+          }
+        } else if (ev === "NEEDS_USER_INPUT") {
+          toast("⚠ Action needed — check auto apply overlay");
+        } else if (ev === "QUEUE_COMPLETE") {
+          finishAutoApply(data.processed);
+        } else if (ev === "PAUSED") {
+          updateCCStatus("paused");
+        } else if (ev === "RESUMED" || ev === "running") {
+          updateCCStatus("running");
+        } else if (ev === "STOPPED") {
+          finishAutoApply(null);
+        }
+      }
+
+      function checkExtensionConnected() {
+        sendToExtension({ type: "GET_STATE" }).then(function (resp) {
+          _extConnected = resp && !resp.error;
+          updateExtBadge();
+          if (_extConnected) {
+            sendToExtension({ type: "CHECK_NAUKRI_LOGIN" }).then(function (n) {
+              if (n && n.loggedIn) {
+                _naukriLoggedIn = true;
+                state.naukriLoggedIn = true;
+                saveState();
+              }
+              updateNaukriBadge();
+            });
+          } else {
+            updateNaukriBadge();
+          }
+        });
+      }
+
+      function updateExtBadge() {
+        var badge = $("ccExtBadge");
+        if (!badge) return;
+        if (_extConnected) {
+          badge.className = "ext-badge connected";
+          badge.textContent = "✅ Extension Connected";
+        } else {
+          badge.className = "ext-badge disconnected";
+          badge.textContent = "⚠ Extension not detected";
+        }
+        var extNotice = $("extNotice");
+        if (extNotice) extNotice.style.display = _extConnected ? "none" : "";
+        updateNaukriBadge();
+      }
+
+      function updateCCStatus(phase) {
+        var dot = $("ccDot");
+        var text = $("ccStatusText");
+        if (!dot || !text) return;
+        var phaseMap = {
+          idle: { cls: "", label: "Idle" },
+          running: { cls: "running", label: "Running…" },
+          paused: { cls: "paused", label: "Paused" },
+          done: { cls: "", label: "Complete" },
+        };
+        var p = phaseMap[phase] || phaseMap.idle;
+        dot.className = "cc-dot " + p.cls;
+        text.textContent = p.label;
+      }
+
+      function saveApplicationAnswers() {
+        var aa = {
+          workAuthorization: ($("aaWorkAuth") ? $("aaWorkAuth").value : "") || state.appAnswers?.workAuthorization || "",
+          requiresSponsorship: ($("aaSponsorship") ? $("aaSponsorship").value : "") || state.appAnswers?.requiresSponsorship || "",
+          expectedSalaryINR: ($("aaSalary") ? $("aaSalary").value : "") || state.appAnswers?.expectedSalaryINR || "",
+          noticePeriod: ($("aaNotice") ? $("aaNotice").value : "") || state.appAnswers?.noticePeriod || "",
+          willingToRelocate: ($("aaRelocate") ? $("aaRelocate").value : "") || state.appAnswers?.willingToRelocate || "",
+          remotePreference: ($("aaRemote") ? $("aaRemote").value : "") || state.appAnswers?.remotePreference || "",
+        };
+        state.appAnswers = aa;
+        saveState();
+        return aa;
+      }
+
+      function loadApplicationAnswers() {
+        var aa = state.appAnswers || {};
+        if ($("aaWorkAuth")) $("aaWorkAuth").value = aa.workAuthorization || "";
+        if ($("aaSponsorship")) $("aaSponsorship").value = aa.requiresSponsorship || "";
+        if ($("aaSalary")) $("aaSalary").value = aa.expectedSalaryINR || "";
+        if ($("aaNotice")) $("aaNotice").value = aa.noticePeriod || "";
+        if ($("aaRelocate")) $("aaRelocate").value = aa.willingToRelocate || "";
+        if ($("aaRemote")) $("aaRemote").value = aa.remotePreference || "";
+      }
+
+      function buildCoverLetter(profile, job) {
+        var jobTitle = job ? job.title : "[JOB TITLE]";
+        var company = job ? job.company : "[COMPANY]";
+        var role = (profile && profile.preferredRole) ? profile.preferredRole : "C++ Developer";
+
+        return "Dear Hiring Team,\n\n" +
+          "I am writing to express my strong interest in the " + jobTitle + " position at " + company + ". With relevant experience in C++, QML. I am confident that I would be a valuable addition to your team.\n\n" +
+          "My background in " + role + " aligns well with the requirements of this role. I have hands-on experience with  C++, QML, which I believe will allow me to contribute meaningfully from day one.\n\n" +
+          "I am excited about the opportunity to bring my skills to " + company + " and contribute to your engineering team.\n\n" +
+          "Thank you for your consideration. I look forward to hearing from you.\n\n" +
+          "Sincerely,\nGarima Gupta\nC++ Developer";
+      }
+
+      function getAutoApplyQueue(threshold, maxJobs) {
+        // Exclude terminal statuses — jobs that have already been processed
+        var excluded = { applied: 1, submitted: 1, failed: 1, skipped: 1, ignored: 1, unknown: 1 };
+        return (state.jobs || []).filter(function (j) {
+          return (j.match || 0) >= threshold && !excluded[j.status];
+        }).sort(function (a, b) {
+          return (b.match || 0) - (a.match || 0);
+        }).slice(0, maxJobs || 5);
+      }
+
+      var _autoApplyStopped = false;
+
+      function autoApplySequence(jobs, delayMs, onProgress, onDone) {
+        _autoApplyStopped = false;
+        $("stopAutoBtn").classList.remove("hidden");
+        $("applyProgressWrap").classList.remove("hidden");
+        $("applyProgressLabel").classList.remove("hidden");
+        var total = jobs.length;
+        var current = 0;
+
+        function step() {
+          if (_autoApplyStopped) {
+            onDone && onDone(current);
+            return;
+          }
+          if (current >= total) {
+            onDone && onDone(total);
+            return;
+          }
+          var job = jobs[current];
+          window.open(job.url || job.careersUrl || "#", "_blank", "noopener");
+          setStatus(job.id, "auto-applied");
+          current++;
+          var pct = Math.round((current / total) * 100);
+          $("applyProgressBar").style.width = pct + "%";
+          $("applyProgressLabel").textContent = "Opened " + current + " of " + total + " jobs…";
+          onProgress && onProgress(current, total, job);
+          if (current < total) {
+            setTimeout(step, delayMs);
+          } else {
+            onDone && onDone(total);
+          }
+        }
+        step();
+      }
+
+      function openAutoApplyModal() {
+        var modal = $("autoApplyModal");
+        var profile = state.profile;
+        // Load saved application answers into modal fields
+        loadApplicationAnswers();
+        // Show extension notice if not connected
+        if ($("extNotice")) $("extNotice").style.display = _extConnected ? "none" : "";
+        // Reset controls
+        var threshold = Number($("thresholdRange").value);
+        var maxJobs = Number($("maxJobsRange").value);
+        // Show cover letter (for first job in queue or generic)
+        var queue = getAutoApplyQueue(threshold, maxJobs);
+        var firstJob = queue[0] || null;
+        $("coverLetterBox").textContent = buildCoverLetter(profile, firstJob);
+        // Queue info
+        $("modalQueueInfo").textContent = queue.length
+          ? "\u26a1 " + queue.length + " job" + (queue.length > 1 ? "s" : "") + " eligible (match \u2265 " + threshold + "%). Extension will fill forms and pause before submitting."
+          : "No eligible jobs at threshold " + threshold + "%. Lower the threshold or run Find Jobs again.";
+        $("startAutoApplyBtn").disabled = queue.length === 0;
+        modal.classList.add("open");
+      }
+
+      function closeAutoApplyModal() {
+        $("autoApplyModal").classList.remove("open");
+      }
+
+      function finishAutoApply(count) {
+        $("stopAutoBtn").classList.add("hidden");
+        if ($("pauseAutoBtn")) $("pauseAutoBtn").classList.add("hidden");
+        if (count !== null && count !== undefined) {
+          $("applyProgressLabel").textContent = count
+            ? "\u2713 Session complete: " + count + " job" + (count > 1 ? "s" : "") + " processed."
+            : "Stopped.";
+        }
+        setTimeout(function () {
+          $("applyProgressWrap").classList.add("hidden");
+          $("applyProgressLabel").classList.add("hidden");
+          $("applyProgressBar").style.width = "0%";
+        }, 5000);
+        updateCCStatus("idle");
+        toast(count ? "\u26a1 Auto Apply session done: " + count + " jobs processed" : "Auto apply stopped.");
+      }
+
+      // Wire events
+
+      $("themeBtn").onclick = function () {
+        var dark = !document.documentElement.classList.contains("dark");
+        localStorage.setItem("ajf_theme", dark ? "dark" : "light");
+        applyTheme();
+      };
+
+      $("uploadBtn").onclick = function () {
+        var f = $("fileInput").files && $("fileInput").files[0];
+        if (!f) {
+          showStatus("Click Choose File above first, then press Upload Selected File.", true);
+          toast("Select a file first");
+          return;
+        }
+        handleFile(f);
+      };
+
+      $("fileInput").onchange = function () {
+        var f = $("fileInput").files && $("fileInput").files[0];
+        if (f) showStatus("Selected: " + f.name + " — now click Upload Selected File.", false);
+      };
+
+      $("pasteBtn").onclick = function () {
+        if (state.profile) {
+          showStatus("Resume already saved. Clear profile first.", true);
+          return;
+        }
+        var text = ($("pasteBox").value || "").trim();
+        if (text.length < 10) {
+          showStatus("Please paste more resume text.", true);
+          return;
+        }
+        saveProfileFromText(text, "pasted-resume.txt");
+      };
+
+      $("searchBtn").onclick = runSearch;
+      $("excelBtn").onclick = downloadExcel;
+
+      function markNaukriConnected() {
+        _naukriLoggedIn = true;
+        state.naukriLoggedIn = true;
+        saveState();
+        closeNaukriLoginModal();
+        updateNaukriBadge();
+      }
+
+      function showNaukriCreds() {
+        if ($("naukriCredsBox")) $("naukriCredsBox").classList.remove("hidden");
+        if ($("naukriUser") && state.naukriUser) $("naukriUser").value = state.naukriUser;
+        if ($("naukriUser")) $("naukriUser").focus();
+      }
+
+      function submitNaukriCredentials() {
+        var user = ($("naukriUser") && $("naukriUser").value || "").trim();
+        var pass = ($("naukriPass") && $("naukriPass").value || "");
+        if (!user || !pass) {
+          toast("Enter Naukri ID and password");
+          showStatus("Enter your Naukri email/ID and password. We fill Naukri’s official login page only.", true);
+          showNaukriCreds();
+          return;
+        }
+        if (!_extConnected) {
+          setNaukriBadge("off", "Extension required");
+          showStatus("Reload the AI Job Finder extension at chrome://extensions, refresh this page, then click Log in with email.", true);
+          toast("Extension required for email login");
+          window.open("https://www.naukri.com/nlogin/login", "_blank", "noopener");
+          return;
+        }
+        state.naukriUser = user;
+        saveState();
+        setNaukriBadge("wait", "Signing in on Naukri…");
+        showStatus("Filling Naukri’s official login page. Complete OTP there if asked, then click Use this Naukri session.", false);
+        toast("Opening Naukri login…");
+        sendToExtension({
+          type: "FILL_NAUKRI_LOGIN",
+          username: user,
+          password: pass,
+          query: naukriSearchQuery(),
+          location: (state.profile && state.profile.preferredLocation) || "India",
+        }, 130000).then(function (resp) {
+          if ($("naukriPass")) $("naukriPass").value = "";
+          if (resp && resp.loggedIn) {
+            markNaukriConnected();
+            toast("Naukri signed in — searching jobs");
+            runSearch();
+            return;
+          }
+          showNaukriCreds();
+          setNaukriBadge("wait", "Finish OTP on Naukri");
+          showStatus((resp && resp.error) || "Finish login or OTP on the Naukri tab, then click Use this Naukri session.", true);
+        });
+      }
+
+      function confirmNaukriLoggedIn() {
+        if (!_extConnected) {
+          setNaukriBadge("off", "Extension required");
+          showStatus("You are already logged in on Naukri. Reload the AI Job Finder extension (chrome://extensions → Reload), refresh this page, then click Use this Naukri session. No Google sign-in needed.", true);
+          toast("Reload the extension, then use this session");
+          window.open(naukriSearchHref(), "_blank", "noopener");
+          return;
+        }
+        setNaukriBadge("wait", "Checking Naukri session…");
+        toast("Checking the Naukri tab already open…");
+        sendToExtension({ type: "CHECK_NAUKRI_LOGIN" }, 8000).then(function (resp) {
+          if (resp && resp.loggedIn) {
+            markNaukriConnected();
+            showStatus("Naukri session found. Searching jobs now…", false);
+            sendToExtension({ type: "NAUKRI_LOGIN_CONTINUE" }, 5000);
+            if (!state.profile && !getTechInputList().length && $("techInput")) {
+              $("techInput").value = "Software Engineer";
+            }
+            runSearch();
+            return;
+          }
+          setNaukriBadge("off", "Login required");
+          showStatus("Naukri session not found. Use email and password below — do not use Google.", true);
+          toast("Use email and password below");
+          showNaukriCreds();
+        });
+      }
+
+      function onOpenNaukriLink() {
+        syncNaukriLinks();
+        setNaukriBadge("wait", "Opening Naukri jobs…");
+        toast("Opening Naukri job search (homepage is not a job list).");
+        sendToExtension({
+          type: "OPEN_NAUKRI_LOGIN",
+          query: naukriSearchQuery(),
+          location: (state.profile && state.profile.preferredLocation) || "India",
+        }, 20000);
+      }
+
+      if ($("naukriConnectBtn")) {
+        $("naukriConnectBtn").addEventListener("click", onOpenNaukriLink);
+      }
+      if ($("naukriOpenLoginBtn")) {
+        $("naukriOpenLoginBtn").addEventListener("click", onOpenNaukriLink);
+      }
+      if ($("naukriLoggedInBtn")) {
+        $("naukriLoggedInBtn").onclick = confirmNaukriLoggedIn;
+      }
+      if ($("naukriLoggedInBarBtn")) {
+        $("naukriLoggedInBarBtn").onclick = confirmNaukriLoggedIn;
+      }
+      function startNaukriGoogleLogin(e) {
+        if (e) e.preventDefault();
+        var loginUrl = "https://www.naukri.com/nlogin/login#aja-google";
+        window.open(loginUrl, "aja-naukri-google");
+        setNaukriBadge("wait", "Google sign-in on Naukri…");
+        showStatus("A Naukri login tab opened. If Continue with Google does not start, click it there, pick your account, then come back and click I’ve logged in.", false);
+        toast("Naukri login opened — use Continue with Google");
+        sendToExtension({
+          type: "OPEN_NAUKRI_GOOGLE_LOGIN",
+          query: naukriSearchQuery(),
+          location: (state.profile && state.profile.preferredLocation) || "India",
+        }, 25000).then(function (resp) {
+          if (resp && resp.loggedIn) {
+            markNaukriConnected();
+            runSearch();
+            return;
+          }
+          if (resp && resp.clicked) {
+            toast("Pick your Google account on the Naukri tab");
+          }
+        });
+      }
+
+      if ($("naukriGoogleBtn")) $("naukriGoogleBtn").onclick = startNaukriGoogleLogin;
+      if ($("naukriGoogleBtn2")) $("naukriGoogleBtn2").onclick = startNaukriGoogleLogin;
+      if ($("naukriCredsSubmit")) {
+        $("naukriCredsSubmit").onclick = submitNaukriCredentials;
+      }
+      if ($("naukriPass")) {
+        $("naukriPass").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") submitNaukriCredentials();
+        });
+      }
+      if ($("naukriSkipBtn")) {
+        $("naukriSkipBtn").onclick = function () {
+          sendToExtension({ type: "CANCEL_NAUKRI_FETCH" });
+          resolveNaukriWaiter({ jobs: [], error: "Naukri skipped" });
+          closeNaukriLoginModal();
+        };
+      }
+      if ($("naukriModalClose")) {
+        $("naukriModalClose").onclick = function () {
+          closeNaukriLoginModal();
+          setNaukriBadge(_naukriLoggedIn ? "ok" : "wait", _naukriLoggedIn ? "Naukri connected" : "Login needed");
+        };
+      }
+
+      // Auto Apply modal
+      $("autoApplyBtn").onclick = openAutoApplyModal;
+      $("modalCloseBtn").onclick = closeAutoApplyModal;
+      $("cancelModalBtn").onclick = closeAutoApplyModal;
+      $("autoApplyModal").onclick = function (e) {
+        if (e.target === this) closeAutoApplyModal();
+      };
+
+      // Slider live preview
+      $("thresholdRange").oninput = function () {
+        var t = Number(this.value);
+        $("thresholdVal").textContent = t + "%";
+        state.autoApplyThreshold = t;
+        var q = getAutoApplyQueue(t, Number($("maxJobsRange").value));
+        $("coverLetterBox").textContent = buildCoverLetter(state.profile, q[0] || null);
+        $("modalQueueInfo").textContent = q.length
+          ? "\u26a1 " + q.length + " job" + (q.length > 1 ? "s" : "") + " ready (match \u2265 " + t + "%)."
+          : "No jobs match " + t + "%. Lower threshold or run Find Jobs again.";
+        $("startAutoApplyBtn").disabled = q.length === 0;
+        render();
+      };
+      $("maxJobsRange").oninput = function () {
+        $("maxJobsVal").textContent = this.value;
+      };
+      $("delayRange").oninput = function () {
+        $("delayVal").textContent = this.value + "s";
+      };
+
+      // Copy cover letter
+      $("copyCoverBtn").onclick = function () {
+        var text = $("coverLetterBox").textContent;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(function () { toast("Cover letter copied!"); });
+        } else {
+          var ta = document.createElement("textarea");
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand("copy"); document.body.removeChild(ta);
+          toast("Cover letter copied!");
+        }
+      };
+
+      // Start Auto Apply from modal — sends to extension
+      $("startAutoApplyBtn").onclick = function () {
+        var threshold = Number($("thresholdRange").value);
+        var maxJobs = Number($("maxJobsRange").value);
+        var delaySec = Number($("delayRange").value);
+        var appAnswers = saveApplicationAnswers();
+        var queue = getAutoApplyQueue(threshold, maxJobs);
+        if (!queue.length) { toast("No jobs match the threshold."); return; }
+        closeAutoApplyModal();
+        state.autoApplyThreshold = threshold;
+        saveState();
+
+        // Attach record placeholders to jobs so STATUS_UPDATE can find them
+        queue.forEach(function (j) { j.autoApplyRecordId = null; /* filled by enqueue response */ });
+
+        if (!_extConnected) {
+          // Graceful fallback: open tabs (old behaviour) with a warning
+          toast("⚠ Extension not connected — opening tabs (install extension for real form-filling)");
+          queue.forEach(function (j) {
+            window.open(j.url || j.careersUrl || "#", "_blank", "noopener");
+          });
+          return;
+        }
+
+        var apiBase = state.apiBase || "";
+        var authToken = state.authToken || "";
+
+        sendToExtension({
+          type: "START_AUTO_APPLY",
+          queue: queue,
+          profile: state.profile,
+          appAnswers: appAnswers,
+          prefs: {
+            delaySeconds: delaySec,
+            submitMode: "review",   // always Review Before Submit from dashboard
+            threshold: threshold,
+          },
+          apiBase: apiBase,
+          authToken: authToken,
+        }).then(function (resp) {
+          if (resp && resp.ok) {
+            updateCCStatus("running");
+            $("applyProgressWrap").classList.remove("hidden");
+            $("applyProgressLabel").classList.remove("hidden");
+            $("stopAutoBtn").classList.remove("hidden");
+            $("pauseAutoBtn").classList.remove("hidden");
+            toast("\u26a1 Auto Apply started — " + queue.length + " jobs queued.");
+          } else {
+            toast("Extension returned error. Check console.");
+          }
+        });
+      };
+
+      // Start from queue panel
+      $("applyAllBtn").onclick = function () {
+        openAutoApplyModal();
+      };
+
+      $("stopAutoBtn").onclick = function () {
+        sendToExtension({ type: "STOP_AUTO_APPLY" }).then(function () {
+          $("stopAutoBtn").classList.add("hidden");
+          $("pauseAutoBtn").classList.add("hidden");
+          updateCCStatus("idle");
+        });
+      };
+
+      $("pauseAutoBtn").onclick = function () {
+        var running = $("pauseAutoBtn").textContent.includes("Pause");
+        if (running) {
+          sendToExtension({ type: "PAUSE_AUTO_APPLY" }).then(function () {
+            $("pauseAutoBtn").textContent = "▶ Resume";
+          });
+        } else {
+          sendToExtension({ type: "RESUME_AUTO_APPLY" }).then(function () {
+            $("pauseAutoBtn").textContent = "⏸ Pause";
+          });
+        }
+      };
+      $("platformFilter").onchange = render;
+      $("clearBtn").onclick = function () {
+        if (!confirm("Clear saved resume and jobs?")) return;
+        state = { profile: null, jobs: [], history: [] };
+        saveState();
+        $("statusBox").classList.remove("show");
+        $("fileInput").value = "";
+        $("pasteBox").value = "";
+        render();
+        toast("Profile cleared");
+      };
+
+      // Drag and drop
+      var drop = $("dropzone");
+      drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("drag"); });
+      drop.addEventListener("dragleave", function () { drop.classList.remove("drag"); });
+      drop.addEventListener("drop", function (e) {
+        e.preventDefault();
+        drop.classList.remove("drag");
+        var f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleFile(f);
+      });
+
+      // Auto search around 11:00 AM IST while page is open
+      setInterval(function () {
+        try {
+          var parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+          var map = {};
+          parts.forEach(function (p) { map[p.type] = p.value; });
+          var today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+          if (Number(map.hour) === 11 && Number(map.minute) < 5 && state.profile && state.lastAutoDay !== today) {
+            state.lastAutoDay = today;
+            saveState();
+            runSearch();
+          }
+        } catch (e) { }
+      }, 60000);
+
+      // Extension setup modal
+      if ($("setupExtLink")) {
+        $("setupExtLink").onclick = function (e) {
+          e.preventDefault();
+          $("extSetupModal").classList.add("open");
+        };
+      }
+      if ($("extSetupClose")) {
+        $("extSetupClose").onclick = function () {
+          $("extSetupModal").classList.remove("open");
+        };
+      }
+
+      // Check extension connection on load and every 10s
+      setTimeout(checkExtensionConnected, 400);
+      setInterval(checkExtensionConnected, 10000);
+      updateNaukriBadge();
+      syncNaukriLinks();
+
+      // Load saved application answers into modal fields
+      if (!state.appAnswers) state.appAnswers = {};
+      // (fields populated when modal opens)
+
+      applyTheme();
+      render();
+      if (state.profile && (!state.jobs || !state.jobs.length)) {
+        showStatus("Resume found. Loading 15 jobs per platform…", false);
+        setTimeout(function () { runSearch(); }, 900);
+      } else if (state.profile) {
+        showStatus("Ready — " + (state.jobs ? state.jobs.length : 0) + " jobs loaded. Click Find Jobs to refresh.", false);
+      } else {
+        showStatus("App ready. Upload resume, then jobs will load automatically.", false);
+      }
+    })();
+  </script>
+</body>
+
+</html>

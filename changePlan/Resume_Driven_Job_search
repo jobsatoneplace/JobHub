@@ -1,0 +1,216 @@
+# Fix: Resume-Driven Job Search with User-Selected Technologies
+
+## Goal
+
+Remove all hardcoded DevOps bias. The search criteria must be driven entirely by:
+
+1. **Resume** — preferred role, skills, experience, location, keywords (extracted from the uploaded file)
+2. **User-selected technologies** — explicit technologies the user wants to target for this search run
+
+DevOps must not be a default, a fallback, or a bias anywhere in the pipeline.
+
+---
+
+## Expected Behavior (By Example)
+
+| Resume profile | User technologies | Expected search |
+|---|---|---|
+| Software Engineer, C++, Qt, QML | C++ | Jobs matching C++, Qt, Software Engineer |
+| Frontend Developer, React, TypeScript | React | Jobs matching React, TypeScript, Frontend Developer |
+| *(no role)*, React, TypeScript | React | Jobs matching React, TypeScript — no assumed role |
+| Python backend engineer | Python | Jobs matching Python, backend |
+| DevOps Engineer, AWS, Terraform | AWS | Jobs matching AWS, Terraform, DevOps Engineer |
+| Any resume | *(left blank)* | Resume role + resume skills only |
+
+> [!IMPORTANT]
+> Technology is a **search and matching criterion**, not a proxy for a job role. When no `preferred_role` exists in the resume, the search is driven entirely by the available skills and technologies. The application must never invent or assume a role.
+
+---
+
+## Root Cause — 5 Hardcoded Layers
+
+| # | File | Location | Problem |
+|---|------|----------|---------|
+| 1 | `config.py` | `target_roles`, `primary_skills` | Static DevOps defaults used as fallbacks everywhere |
+| 2 | `resume_parser.py` | AI prompt, heuristic, `_normalize()` | Parser is biased to DevOps; hardcoded `"DevOps Engineer"` default role |
+| 3 | `job_search.py` | `run_for_user()` criteria construction | `roles` always set to `settings.target_roles`; DevOps `primary_skills` always appended to keywords |
+| 4 | `registry.py` | `_mock_search()` | `TITLES` is a hardcoded DevOps list; `criteria.roles` is never used for title generation |
+| 5 | `matching_engine.py` | `_score_heuristic()` | Skill fallback uses `primary_skills`; explicit score bonus for DevOps/SRE/Cloud/Azure/AWS job titles |
+
+---
+
+## Proposed Changes
+
+---
+
+### 1. `resume_parser.py`
+
+**Goal:** Extract whatever role and skills are actually present in the resume. No DevOps assumptions.
+
+#### `_parse_with_ai()` — AI prompt and system message
+- **Remove** the line: `"Focus on DevOps/Cloud/SRE/AWS/Azure skills. Prefer roles like DevOps Engineer, Cloud Engineer, SRE."`
+- **Replace** with a neutral instruction: extract the role, skills, and experience exactly as they appear in the resume, regardless of domain.
+- **Change** the system message from: `"You are an expert resume parser for DevOps and Cloud roles."`
+- **To:** `"You are an expert resume parser. Extract structured data exactly as present in the resume, regardless of job domain or technology stack."`
+
+#### `_parse_heuristic()` — Skill scan and default role
+- **Remove** the skill scan that only checks `self.settings.primary_skills` (a DevOps list). Replace with a broader common-technology vocabulary covering multiple domains (web, systems, data, mobile, cloud, etc.) so that a React or C++ resume is not left with zero skills.
+- **Remove** hardcoded `preferred_role = "DevOps Engineer"`.
+- **Replace** with: attempt to extract a role from the resume text by looking for common role-indicating phrases (e.g., lines containing "Engineer", "Developer", "Analyst", "Architect", "Designer"). If none found, return `None` — do not invent a role.
+
+#### `_normalize()` — Role default
+- **Remove** the `or "DevOps Engineer"` fallback: change `"preferred_role": data.get("preferred_role") or "DevOps Engineer"` to `"preferred_role": data.get("preferred_role")`.
+
+---
+
+### 2. `job_search.py`
+
+**Goal:** Build search criteria from the resume and user-selected technologies. No DevOps fallback.
+
+#### `run_for_user()` signature
+- Add parameter: `technologies: Optional[List[str]] = None`
+
+#### Criteria construction — replace the existing block entirely
+
+```python
+resume_skills = [s.name for s in resume.skills]
+user_techs = [t.strip() for t in (technologies or []) if t.strip()]
+
+# skills: union of resume skills and user-selected technologies (deduplicated, order preserved)
+combined_skills = list(dict.fromkeys(resume_skills + user_techs))
+
+# keywords: union of resume keywords and user-selected technologies — no DevOps skills appended
+combined_keywords = list(dict.fromkeys(list(resume.keywords or []) + user_techs))
+
+# roles: use resume's preferred_role ONLY when it actually exists
+# If there is no preferred_role, leave roles empty — drive the search via skills and keywords alone
+# Never generate a fake role such as "{tech} Developer" or "{tech} Engineer"
+roles: List[str] = []
+if resume.preferred_role:
+    roles = [resume.preferred_role]
+# No else branch — an absent role is an absent role
+
+criteria = JobSearchCriteria(
+    roles=roles,
+    skills=combined_skills if combined_skills else [],  # no DevOps fallback
+    location=resume.preferred_location or user.preferred_location,
+    experience_years=float(resume.experience_years) if resume.experience_years else None,
+    keywords=combined_keywords,
+)
+```
+
+> [!IMPORTANT]
+> `self.settings.primary_skills` (the DevOps list) must **not** be used anywhere in criteria construction. If there are no skills and no technologies, the search runs with an empty skill list rather than defaulting to DevOps skills.
+
+> [!NOTE]
+> When `criteria.roles` is empty, the platform adapters and mock generator use the available skills and keywords to find and generate relevant jobs. The absence of a role is a valid state — it does not trigger any fallback role.
+
+#### Notification message (line 194)
+- Change `"Found {n} top Cloud/DevOps matches."` → `"Found {n} top job matches."` (remove the DevOps label)
+
+---
+
+### 3. `registry.py` — Mock platform
+
+**Goal:** Generate mock job titles and descriptions from actual criteria, not a hardcoded DevOps list.
+
+#### Title generation in `_mock_search()`
+- **Remove** `title = rng.choice(TITLES)` where `TITLES` is the hardcoded DevOps list.
+- **Replace** with the following logic:
+  - If `criteria.roles` is non-empty: build a title by randomly prefixing a seniority level (`"Senior"`, `"Lead"`, `"Principal"`, `""`) to a randomly chosen role from `criteria.roles`. Example: `"Senior Software Engineer"`, `"Lead Frontend Developer"`.
+  - If `criteria.roles` is empty but `criteria.skills` is non-empty: pick a title from a small curated list of **generic, domain-neutral role names** — for example `["Software Engineer", "Developer", "Engineer", "Software Developer"]` — optionally prefixed with a seniority level. Do **not** construct a title from the skill name (e.g. do not produce `"Senior React Developer"` or `"C++ Engineer"`). The relevant technology will already appear in `required_skills` and the job description, which is what drives matching.
+  - If both are empty: fall back to `rng.choice(TITLES)` as the absolute last resort.
+- The static `TITLES` list remains in the file but is only reached when both `criteria.roles` and `criteria.skills` are completely empty.
+
+#### Skill selection in `_mock_search()`
+- **Keep** `selected_skills = rng.sample(skills, ...)` — this already uses `criteria.skills`. No change needed here since skills will now come from the resume + user technologies.
+
+#### Job description in `_mock_search()`
+- **Remove** the hardcoded `"Build and operate cloud infrastructure, CI/CD pipelines, and observability stacks."` suffix.
+- **Replace** with a neutral description: `"We are hiring a {title} at {company}. Must have hands-on experience with {', '.join(selected_skills[:4])}."` — no domain-specific text.
+
+#### Search URL generation — `_official_search_url()`
+- No changes needed. URLs are already constructed from `title` + `company`, so they will automatically reflect the new dynamic titles.
+
+> [!NOTE]
+> The static `TITLES` list and `COMPANIES`/`LOCATIONS` constants are kept as-is — only the title-selection logic changes. The mock adapter remains otherwise unchanged.
+
+---
+
+### 4. `matching_engine.py`
+
+**Goal:** Score jobs neutrally based on actual resume + technologies, not on DevOps domain membership.
+
+#### `_score_heuristic()` — Skill derivation fallback (line 128)
+- **Remove** `for skill in self.settings.primary_skills:` loop used to extract skills from job description when `required_skills` is empty.
+- **Replace** with: loop over `resume_skills` (already passed as a parameter) to find overlapping terms in the job text. This way, skill derivation reflects the actual resume rather than the DevOps list.
+
+#### `_score_heuristic()` — Role score bonus (lines 137–138)
+- **Remove** the hardcoded bonus: `if any(r.lower() in job.title.lower() for r in ["devops", "sre", "cloud", "platform", "azure", "aws"]):` → role score boost.
+- **Replace** with: check if `preferred_role`'s first word appears in the job title (the check already exists on line 136). No domain-specific bonus.
+
+#### `_score_with_ai()` — System prompt (line 98)
+- **Change** `"Score DevOps/Cloud/SRE job fit."` → `"Score job-candidate fit across any domain or technology stack."`
+
+#### `_score_heuristic()` — Keyword score (line 146)
+- **Remove** `for kw in self.settings.primary_skills:` loop that counts DevOps keywords in job descriptions.
+- **Replace** with: loop over `resume_skills` (already a parameter) to count relevant keyword matches.
+
+---
+
+### 5. `schemas.py`
+
+- Add `TriggerSearchRequest` schema:
+```python
+class TriggerSearchRequest(BaseModel):
+    technologies: Optional[List[str]] = None
+```
+
+---
+
+### 6. `routes/jobs.py`
+
+- Change `/jobs/search/trigger` to accept an optional JSON body (`TriggerSearchRequest`).
+- Extract `technologies` from the body and pass it to `DailyJobSearchService.run_for_user()`.
+- The body is optional — `{}` or no body is valid and means "run on resume alone".
+
+---
+
+### 7. `dashboard/page.tsx` (Frontend)
+
+**Goal:** Let users enter the technologies they want to search for before triggering a search.
+
+- Add a **technologies input field** (plain text, comma-separated) inline near the "Run search now" button area.
+- The field is optional. If left blank, the search triggers with `{ technologies: [] }` or no technologies body, relying on resume skills alone.
+- When the user clicks "Run search now", send the technologies as a parsed list:
+  ```json
+  { "technologies": ["React", "TypeScript"] }
+  ```
+- Show a small placeholder hint, e.g.: `"e.g. React, TypeScript"` or `"e.g. C++, Qt"`.
+- Do **not** change any other part of the UI: charts, stats grid, job cards, platform selector, Excel download, search history remain untouched.
+
+---
+
+## What Is NOT Changing
+
+- The platform adapter architecture (Naukri, LinkedIn, Indeed, etc.)
+- The platform enable/disable selection
+- Job listing, status updates, Excel report download
+- Search history page
+- The database models
+- Authentication / resume upload flow (parsing improvements only)
+- The `config.py` defaults themselves are not deleted — they remain as documentation of what a DevOps profile looks like, but are **no longer used as silent fallbacks** in the search pipeline
+
+---
+
+## Verification Plan
+
+After implementation:
+
+1. **Neutral resume parser:** Upload a React developer resume → verify `resume.preferred_role` is something like `"Frontend Developer"`, not `"DevOps Engineer"`. Upload a C++ resume → verify role reflects C++ or systems, not DevOps.
+2. **Role exists:** Upload a resume with `preferred_role = "Software Engineer"`, trigger with `"C++"` → verify `criteria.roles = ["Software Engineer"]`, `criteria.skills` includes C++.
+3. **No role in resume:** Upload a resume with no clear role but skills `[React, TypeScript]`, trigger with `"React"` → verify `criteria.roles = []`, `criteria.skills = [React, TypeScript]`, no fake role generated.
+4. **Mock titles — with role:** Verify mock jobs show `"Senior React Developer"` / `"Lead Software Engineer"` based on `criteria.roles`.
+5. **Mock titles — skills only:** Verify mock jobs show titles like `"Senior React Developer"` or `"Software Engineer — TypeScript"` built from `criteria.skills` when `criteria.roles` is empty.
+6. **No DevOps fallback:** Upload any non-DevOps resume, leave technologies blank → verify no DevOps skills or roles appear in `criteria`.
+7. **Existing functionality:** Platform selection, job status updates, Excel download all still work correctly.

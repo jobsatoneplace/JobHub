@@ -1,0 +1,47 @@
+GARIMA GUPTA
+garima.gupta.softwareengineer@gmail.com ⋄ LinkedIn ⋄ GitHub ⋄ +91 8000515424
+PROFESSIONALSUMMARY
+SoftwareEngineerwith1.7yearsofexperiencebuildingcross-platformend-to-endapplicationdevelopmentusingMod-
+ernC++,Qt6,andQML.Experiencedinmultithreadedapplicationdevelopment,devicecommunicationprotocols(RDM,
+DMX512,YModem),anddeliveringproduction-readysoftware.
+TECHNICALSKILLS
+ProgrammingLanguages: C++
+Frameworks: Qt6,QML,QtInstallerFramework(QtIFW),GoogleTest(gtest),GoogleMock(gmock)
+DeveloperTools: QtCreator,CMake,Git,GitHub,Bitbucket,Jira,VSCode
+AITools: ChatGPT,GitHubCopilotChat,Cursor,Gemini
+Protocols: RDM,DMX512,YModem
+CoreConcepts: ModernC++,STL,SmartPointers,MemoryManagement
+WORKEXPERIENCE
+JuniorSoftwareEngineer—InTimeTec,Jaipur Jan2025–Present
+• Worked on creating a cross-platform desktop application for continuous device discovery & firmware upgrade of
+DMX-supporteddevices.
+• Implemented RDM protocol for device discovery and YModem protocol for secure firmware transfer (490KB
+firmwareupdatecompletedin∼56s). Createdtwovariantsoftheapplication(Production&Customerbuilds).
+• Used Qt Installer Framework (QtIFW) to create offline installers for application installation with support for over-
+writingexistinginstallationsduringupgrades. DesignedandimplementedaStatePattern-basedfirmwareupgrade
+andcontinuousdevicediscoveryworkflowfordevices.
+• LedthecompleteprojectfromrequirementgatheringandFigmadesignreviewtoimplementation,andtesting.
+• Technologies&Protocols: C++,Qt6,QML,RDM,DMX,YModem,QtIFW
+DataScienceIntern—EdubildTechnologiesLLP July2024–Aug2024
+• Conductedin-depthexplorationoflarge-scaledatasetsusingwebscrapingtoolsandPythonlibraries.
+AIIntern—IBMSkillsBuild June2023–July2023
+• Gainedhands-onexperiencewithAIandPythonlibraries(NumPy,Pandas,Scikit-learn);appliedLinearRegression
+topredictandtrackmentalwellnessmetricsforaMentalFitnessTrackerproject.
+PUBLICATIONS
+Real-TimeHandGestureRecognitionandDistanceEstimationwithWebcamIntegration Dec2024
+6thInternationalConferenceonInformationManagement&MachineIntelligence(ICIMMI-2024)Published-Sept2025
+ACMDigitalLibrary [Link]
+ColorDetection-BasedVisualCloakingforReal-TimeApplications Dec2025
+7thInternationalConferenceonInformationManagement&MachineIntelligence(ICIMMI-2025)Published-June2026
+ACMDigitalLibrary [Link]
+LEARNINGPROGRAMS
+• Learn & Grow Program — InTimeTec: Completed professional development program focused on leadership,
+communication,andpersonalgrowth.
+• Learn & Code Program — InTimeTec: Participated in technical program & studied Clean Code by Robert C.
+Martin.
+CERTIFICATIONS
+• Qt6CoreBeginnerswithC++—UdemyViewCertificate July2025
+EDUCATION
+SwamiKeshvanandInstituteofTechnology,Jaipur 2021–2025
+B.TechinComputerScience CGPA:9.55
+AcademicHighlights: Class10: 95.2%—Class12: 95.4%—JEEMainPercentile: 94.3
