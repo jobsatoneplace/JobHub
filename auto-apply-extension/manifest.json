@@ -23,13 +23,13 @@
 
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
+      "matches": ["<all_urls>", "file:///*"],
       "js": ["content.js"],
       "run_at": "document_idle",
       "all_frames": true
     },
     {
-      "matches": ["https://www.naukri.com/*", "https://*.naukri.com/*"],
+      "matches": ["https://www.naukri.com/*", "https://*.naukri.com/*", "https://naukri.com/*"],
       "js": ["naukri-search.js"],
       "run_at": "document_idle",
       "all_frames": false
