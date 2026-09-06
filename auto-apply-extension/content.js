@@ -356,25 +356,78 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  console.log('[AJA Content Script] Loaded on:', location.href);
+
   // ── Dashboard message relay ───────────────────────────────────────────────
   // Relay messages from AI-Job-Finder.html (which lives in the same tab or a
   // file:// page) to the background service worker.
-  window.addEventListener('message', (event) => {
+  function handlePageRelay(event) {
     if (event.source !== window) return;
     const data = event.data;
     if (!data || !data.__ajaRelay) return;
-    chrome.runtime.sendMessage(data.msg).then(response => {
-      window.postMessage({ __ajaResponse: true, id: data.id, response }, '*');
-    }).catch(e => {
-      window.postMessage({ __ajaResponse: true, id: data.id, error: String(e) }, '*');
-    });
-  });
+
+    // Check runtime validity
+    try {
+      if (!chrome.runtime?.id) {
+        console.warn('[AJA Content Script] Extension context dead. Detaching relay listener.');
+        window.removeEventListener('message', handlePageRelay);
+        window.postMessage({
+          __ajaResponse: true,
+          id: data.id,
+          error: 'context_invalidated',
+        }, '*');
+        return;
+      }
+    } catch (_) {
+      window.removeEventListener('message', handlePageRelay);
+      window.postMessage({
+        __ajaResponse: true,
+        id: data.id,
+        error: 'context_invalidated',
+      }, '*');
+      return;
+    }
+
+    console.log('[AJA Content Script] Relaying message from page to background:', data.msg);
+
+    try {
+      chrome.runtime.sendMessage(data.msg).then(response => {
+        console.log('[AJA Content Script] Background response:', response);
+        window.postMessage({ __ajaResponse: true, id: data.id, response }, '*');
+      }).catch(e => {
+        const errStr = String(e);
+        console.warn('[AJA Content Script] Background message error:', errStr);
+        const isInvalidated = /context invalidated|extension context/i.test(errStr);
+        if (isInvalidated) {
+          window.removeEventListener('message', handlePageRelay);
+        }
+        window.postMessage({
+          __ajaResponse: true,
+          id: data.id,
+          error: isInvalidated ? 'context_invalidated' : errStr,
+        }, '*');
+      });
+    } catch (syncErr) {
+      // Synchronous throw (e.g. extension was reloaded in chrome://extensions)
+      console.warn('[AJA Content Script] Synchronous sendMessage error (context invalidated):', syncErr);
+      window.removeEventListener('message', handlePageRelay);
+      window.postMessage({
+        __ajaResponse: true,
+        id: data.id,
+        error: 'context_invalidated',
+      }, '*');
+    }
+  }
+
+  window.addEventListener('message', handlePageRelay);
 
   // Relay background → dashboard messages via window.postMessage
-  chrome.runtime.onMessage.addListener((msg, _sender) => {
-    if (msg.type === 'DASHBOARD_UPDATE') {
-      window.postMessage({ __ajaDashboard: true, ...msg }, '*');
-    }
-  });
+  try {
+    chrome.runtime.onMessage.addListener((msg, _sender) => {
+      if (msg && msg.type === 'DASHBOARD_UPDATE') {
+        window.postMessage({ __ajaDashboard: true, ...msg }, '*');
+      }
+    });
+  } catch (_) {}
 
 })();

@@ -31,16 +31,43 @@
     if (isLoginUrl(location.href)) return false;
     if (/\/[a-z0-9-]+-jobs/i.test(location.pathname) && !pageHasLoginForm()) return true;
 
+    // Check localStorage for logged-in user session data
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i) || '';
+        const val = localStorage.getItem(key) || '';
+        if (/user|profile|token|auth|session|account/i.test(key) && val.length > 5) {
+          return true;
+        }
+      }
+    } catch (_) {}
+
+    // Cookies readable from page context (non-HttpOnly ones only, but worth trying)
     const cookie = document.cookie || '';
-    if (/nauk_at=|nauk_lt=/i.test(cookie)) return true;
+    if (/nauk_at=|nauk_lt=|nauk_usid=|logged_in=|c_user=/i.test(cookie)) return true;
 
-    if (document.querySelector('.nI-gNb-drawer, .nI-gNb-icon-img, [class*="nI-gNb-drawer"]')) return true;
+    // Nav / profile UI elements present after login
+    if (document.querySelector(
+      '.nI-gNb-drawer, .nI-gNb-icon-img, [class*="nI-gNb-drawer"], ' +
+      '.nI-gNb-info, .view-profile-link, [class*="view-profile"], ' +
+      '[data-ga-label="userAvatar"], [data-ga-label="user-avatar"], ' +
+      '[class*="userAvatar"], [class*="user-avatar"], ' +
+      'a[href*="/mnjuser/profile"], a[href*="/mnjuser/homepage"], ' +
+      '.user-name, [class*="userName"], [class*="user_name"], ' +
+      '[class*="logged-in"], [class*="loggedIn"], ' +
+      '.nI-gNb-user-icon, [class*="nI-gNb-user"], ' +
+      'a[href*="/mynaukri"], a[href*="logout"], a[href*="signout"]'
+    )) return true;
 
+    // Text-based heuristics — expand with more logged-in-only phrases
     const text = (document.body && document.body.innerText) || '';
     if (/recommended for you|update profile|naukri pulse|profile performance|early vacancies/i.test(text)) return true;
-    if (/logout|sign out/i.test(text)) return true;
+    if (/logout|sign out|my profile|my jobs|my activity|saved jobs|applied jobs/i.test(text)) return true;
+    if (/complete your profile|profile views|recruiter actions/i.test(text)) return true;
+
     return false;
   }
+
 
   function pageLooksBlocked() {
     const text = ((document.body && document.body.innerText) || '') + ' ' + document.title;
@@ -162,6 +189,20 @@
     const href = titleEl && (titleEl.getAttribute('href') || titleEl.href);
     if (href && href !== location.href && !/#$/.test(href) && /job/i.test(href)) return absUrl(href);
 
+    // Check if card contains any job link
+    const anyLink = card.querySelector('a[href*="job-listings"], a[href*="job-detail"], a[href*="jid="], a[href*="/job/"]');
+    if (anyLink) {
+      const h = anyLink.getAttribute('href') || anyLink.href;
+      if (h) return absUrl(h);
+    }
+
+    // Check data attributes
+    const jobId = card.getAttribute('data-job-id') || card.getAttribute('data-jobid') || card.id;
+    if (jobId && /\d+/.test(jobId)) {
+      const num = jobId.match(/\d+/)[0];
+      return 'https://www.naukri.com/job-listings-' + num;
+    }
+
     const rk = Object.keys(card).find((k) =>
       k.indexOf('__reactFiber') === 0 || k.indexOf('__reactInternalInstance') === 0
     );
@@ -178,32 +219,41 @@
   function extractFromDom() {
     const cards = document.querySelectorAll([
       '.srp-jobtuple-wrapper',
+      'div[class*="srp-jobtuple-wrapper"]',
       'article.jobTuple',
       '.cust-job-tuple',
       '.jobTuple',
       '[data-job-id]',
+      'div[class*="styles_job-listing-container"] > div',
       '.styles_jlc__main__VdGDb article',
       'article.cust-job-tuple',
+      'div[class*="styles_jlc__main"] article',
+      'div[class*="jobtuple"]',
+      'div[class*="tuple"]',
     ].join(','));
 
     const jobs = [];
     cards.forEach((card) => {
-      const titleEl = card.querySelector('a.title, a[class*="title"], .jobTupleHeader a, h2 a, .title');
-      const companyEl = card.querySelector('a.comp-name, .comp-name, span.comp-name, a[class*="comp"], .companyInfo a, .org');
-      const locEl = card.querySelector('.locWdth, .loc-wrap .loc, [class*="loc"], .location');
-      const expEl = card.querySelector('.expwdth, .exp, [class*="exp"]');
-      const salEl = card.querySelector('.sal, .salary, [class*="sal"]');
-      const descEl = card.querySelector('.job-desc, .job-description, .ellipsis, [class*="desc"]');
-      const mapped = mapRawJob({
-        title: textOf(titleEl) || textOf(card.querySelector('.row2')),
-        company: textOf(companyEl),
-        location: textOf(locEl),
-        experience: textOf(expEl),
-        salary: textOf(salEl),
-        description: textOf(descEl),
-        url: jobUrlFromCard(card, titleEl),
-      });
-      if (mapped) jobs.push(mapped);
+      const titleEl = card.querySelector('a.title, a[class*="title"], .jobTupleHeader a, h2 a, [class*="title"] a, .title');
+      const companyEl = card.querySelector('a.comp-name, .comp-name, span.comp-name, a[class*="comp-name"], [class*="comp-name"], a[class*="comp"], .companyInfo a, .org');
+      const locEl = card.querySelector('.locWdth, [class*="locWdth"], .loc-wrap .loc, [class*="loc"], .location');
+      const expEl = card.querySelector('.expwdth, [class*="expwdth"], .exp, [class*="exp"]');
+      const salEl = card.querySelector('.sal, .salary, [class*="sal"], [class*="srp-rupee"]');
+      const descEl = card.querySelector('.job-desc, .job-description, .ellipsis, [class*="desc"], [class*="job-details"]');
+      const titleText = textOf(titleEl) || textOf(card.querySelector('.row2, h2, [class*="title"]'));
+      const url = jobUrlFromCard(card, titleEl);
+      if (titleText) {
+        const mapped = mapRawJob({
+          title: titleText,
+          company: textOf(companyEl),
+          location: textOf(locEl),
+          experience: textOf(expEl),
+          salary: textOf(salEl),
+          description: textOf(descEl),
+          url: url || location.href,
+        });
+        if (mapped) jobs.push(mapped);
+      }
     });
 
     document.querySelectorAll('a[href*="job-listings"], a[href*="/job-detail"], a[href*="jid="]').forEach((a) => {
@@ -364,14 +414,16 @@
           resolve(jobs);
           return;
         }
-        setTimeout(tick, 700);
+        setTimeout(tick, 400);
       };
       tick();
     });
   }
 
   async function extractJobs() {
+    console.log('[AJA Naukri Content Script] Checking login & extracting jobs on:', location.href);
     const status = checkLogin();
+    console.log('[AJA Naukri Content Script] Login status:', status);
     if (status.loginPage && !status.loggedIn) {
       showBanner('warn', '🔒 Naukri login needed', 'Log in on this official Naukri page. AI Job Finder will then read the job cards from this tab.');
       return { ...status, jobs: [] };
@@ -382,6 +434,7 @@
     }
 
     const jobs = await waitForJobs(8000);
+    console.log('[AJA Naukri Content Script] Extraction finished. Found jobs:', jobs.length, jobs);
     if (jobs.length) {
       showBanner('info', 'Naukri jobs ready', 'Read ' + jobs.length + ' listing' + (jobs.length === 1 ? '' : 's') + ' from this Naukri tab.');
     } else {
@@ -433,7 +486,7 @@
         jobs,
         url: location.href,
         loggedIn: true,
-      }).catch(() => {});
+      }).catch(() => { });
       showBanner('info', 'Naukri jobs sent', 'Read ' + jobs.length + ' listings from this Naukri page.');
     });
   }

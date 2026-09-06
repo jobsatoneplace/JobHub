@@ -843,17 +843,20 @@
     <div class="card naukri-bar" id="naukriBar">
       <div class="naukri-bar-text">
         <h2>Naukri login</h2>
-        <p class="muted" style="margin:6px 0 0">Skip Google. If Naukri already shows your name and
-          <b>Recommended for you</b>, you are logged in — use that session. Otherwise sign in with email and password
-          on Naukri’s official page.</p>
+        <p class="muted" style="margin:6px 0 0">Sign in to Naukri using Google or email — once logged in, click
+          <b>Use this Naukri session</b>. If Naukri already shows your name and
+          <b>Recommended for you</b>, you are already logged in — just click the button.
+        </p>
       </div>
       <div class="naukri-bar-actions">
         <span class="naukri-badge off" id="naukriStatusBadge">Not connected</span>
         <button type="button" class="primary" id="naukriLoggedInBarBtn">Use this Naukri session</button>
-        <a class="primary" id="naukriConnectBtn" href="https://www.naukri.com/software-engineer-jobs" target="_blank" rel="noopener">Open Naukri jobs</a>
+        <a class="primary" id="naukriConnectBtn" href="https://www.naukri.com/software-engineer-jobs" target="_blank"
+          rel="noopener">Open Naukri jobs</a>
       </div>
       <div id="naukriCredsBox" style="width:100%;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-        <p class="muted" style="margin:0 0 8px;font-size:.85rem"><b>Other way:</b> email and password on Naukri’s official login page.
+        <p class="muted" style="margin:0 0 8px;font-size:.85rem"><b>Other way:</b> email and password on Naukri’s
+          official login page.
           We only type them into Naukri in this browser. Password is not saved on any server.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
           <div>
@@ -866,8 +869,11 @@
           </div>
           <button type="button" class="primary" id="naukriCredsSubmit">Log in with email</button>
         </div>
-        <p class="muted" style="margin:10px 0 0;font-size:.82rem">Google is optional and often blocked. Prefer the session button or email login.</p>
-        <a id="naukriGoogleBtn" href="https://www.naukri.com/nlogin/login#aja-google" target="_blank" rel="noopener" style="font-size:.82rem">Open Naukri Google sign-in (optional)</a>
+        <p class="muted" style="margin:10px 0 0;font-size:.82rem">Already signed in with Google on Naukri? Just click
+          <b>Use this Naukri session</b> above.
+        </p>
+        <a id="naukriGoogleBtn" href="https://www.naukri.com/nlogin/login#aja-google" target="_blank" rel="noopener"
+          style="font-size:.82rem">Open Naukri Google sign-in</a>
       </div>
     </div>
 
@@ -1041,7 +1047,8 @@
       </p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button type="button" class="primary" id="naukriLoggedInBtn" style="flex:1">Use this Naukri session</button>
-        <a class="primary" id="naukriOpenLoginBtn" href="https://www.naukri.com/software-engineer-jobs" target="_blank" rel="noopener" style="flex:1">Open Naukri jobs</a>
+        <a class="primary" id="naukriOpenLoginBtn" href="https://www.naukri.com/software-engineer-jobs" target="_blank"
+          rel="noopener" style="flex:1">Open Naukri jobs</a>
         <button type="button" id="naukriSkipBtn" style="flex:1">Skip Naukri this time</button>
       </div>
     </div>
@@ -1610,12 +1617,24 @@
         return "Indeed";
       }
 
+      function fetchWithTimeout(url, timeoutMs) {
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var signal = controller ? controller.signal : undefined;
+        var timer = null;
+        if (controller) {
+          timer = setTimeout(function () { controller.abort(); }, timeoutMs || 3000);
+        }
+        return fetch(url, { method: "GET", signal: signal }).finally(function () {
+          if (timer) clearTimeout(timer);
+        });
+      }
+
       function fetchText(url) {
-        return fetch(url, { method: "GET" }).then(function (r) {
+        return fetchWithTimeout(url, 2000).then(function (r) {
           if (!r.ok) throw new Error("HTTP " + r.status);
           return r.text();
         }).catch(function () {
-          return fetch("https://corsproxy.io/?" + encodeURIComponent(url)).then(function (r) {
+          return fetchWithTimeout("https://corsproxy.io/?" + encodeURIComponent(url), 2500).then(function (r) {
             if (!r.ok) throw new Error("Proxy HTTP " + r.status);
             return r.text();
           });
@@ -1716,6 +1735,8 @@
         return scoreJob(job, state.profile || { skills: [] });
       }
 
+
+
       function fetchLiveJobs() {
         var userTechs = getTechInputList();
         var preferredRole = (state.profile && state.profile.preferredRole) ? state.profile.preferredRole : "";
@@ -1741,7 +1762,7 @@
           });
         });
 
-        var tasks = queries.slice(0, 8).map(function (item) {
+        var tasks = queries.slice(0, 4).map(function (item) {
           var rss = "https://in.indeed.com/rss?q=" + encodeURIComponent(item.q) + "&l=" + encodeURIComponent(item.l);
           return fetchText(rss).then(function (xml) {
             return parseIndeedRss(xml, item.l);
@@ -1764,7 +1785,7 @@
         );
 
         tasks.push(
-          fetchJson("https://jobicy.com/api/v2/remote-jobs?count=50&geo=india").then(function (data) {
+          fetchJson("https://jobicy.com/api/v2/remote-jobs?count=20&geo=india").then(function (data) {
             return (data.jobs || []).map(function (j) {
               return {
                 title: j.jobTitle,
@@ -1778,28 +1799,13 @@
           }).catch(function () { return []; })
         );
 
-        tasks.push(
-          fetchJson("https://www.arbeitnow.com/api/job-board-api").then(function (data) {
-            return (data.data || []).map(function (j) {
-              return {
-                title: j.title,
-                company: j.company_name,
-                location: (j.location || "") + (j.remote ? " (Remote)" : ""),
-                description: j.description,
-                url: j.url,
-                platform: "Arbeitnow"
-              };
-            });
-          }).catch(function () { return []; })
-        );
-
         var otherPromise = Promise.all(tasks).then(function (batches) {
           var raw = [];
           batches.forEach(function (arr) { raw = raw.concat(arr || []); });
           return raw;
-        });
+        }).catch(function () { return []; });
 
-        var naukriPromise = fetchNaukriJobsViaExtension(primaryTech, state.profile && state.profile.preferredLocation);
+        var naukriPromise = fetchNaukriJobsViaExtension(primaryTech, state.profile && state.profile.preferredLocation).catch(function () { return []; });
 
         return Promise.all([otherPromise, naukriPromise]).then(function (parts) {
           var raw = (parts[0] || []).concat(parts[1] || []);
@@ -1812,6 +1818,9 @@
             seen[n.url] = 1;
             live.push(n);
           });
+          if (!live.length) {
+            console.log("[AJA Dashboard] Live network/CORS returned 0 jobs for:", primaryTech);
+          }
           return live;
         });
       }
@@ -2163,6 +2172,18 @@
         if (data && data.__ajaResponse && _msgCallbacks[data.id]) {
           var cb = _msgCallbacks[data.id];
           delete _msgCallbacks[data.id];
+          // Special case: extension was reloaded and the content script context is dead
+          if (data.error === "context_invalidated") {
+            _extConnected = false;
+            updateExtBadge();
+            showStatus(
+              "⚠️ The extension was reloaded. Please refresh this page (press F5) to reconnect it.",
+              true
+            );
+            toast("Extension reloaded — press F5 to refresh this page");
+            cb({ error: "context_invalidated" });
+            return;
+          }
           _extConnected = !data.error;
           updateExtBadge();
           cb(data.response || data.error);
@@ -2275,40 +2296,62 @@
             }
             updateNaukriBadge();
             if (payload && payload.error && !jobs.length) {
+              console.warn("[AJA Dashboard] Naukri search ended with status:", payload.error);
               showStatus("Naukri: " + payload.error + " Other platforms still loaded.", false);
+            } else {
+              console.log("[AJA Dashboard] Naukri fetch complete. Received " + jobs.length + " jobs.");
             }
             resolve(jobs);
           };
           _naukriWaiter = finish;
-          sendToExtension({ type: "GET_NAUKRI_CACHED_JOBS" }, 5000).then(function (cached) {
-            if (cached && cached.jobs && cached.jobs.length) {
+          console.log("[AJA Dashboard] Starting fetchNaukriJobsViaExtension for query:", query || naukriSearchQuery());
+
+          sendToExtension({ type: "GET_NAUKRI_CACHED_JOBS" }, 3000).then(function (cached) {
+            if (cached && cached.jobs && cached.jobs.length && !settled) {
+              console.log("[AJA Dashboard] Found " + cached.jobs.length + " cached Naukri jobs.");
               finish({ jobs: cached.jobs, loggedIn: true });
             }
           });
+
           sendToExtension({
             type: "FETCH_NAUKRI_JOBS",
             query: query || naukriSearchQuery(),
             location: location || "India",
-          }, 15000).then(function (resp) {
+          }, 35000).then(function (resp) {
+            console.log("[AJA Dashboard] FETCH_NAUKRI_JOBS response:", resp);
             if (resp && resp.error && !settled) {
               sendToExtension({ type: "GET_NAUKRI_CACHED_JOBS" }, 4000).then(function (cached) {
                 finish({ jobs: (cached && cached.jobs) || [], error: cached && cached.jobs && cached.jobs.length ? null : "Extension not connected" });
               });
             }
           });
+
           setTimeout(function () {
-            finish({ jobs: [], error: "Naukri login timed out" });
-          }, 190000);
+            if (!settled) {
+              console.warn("[AJA Dashboard] Naukri search timed out after 35s.");
+              finish({ jobs: [], error: "Naukri search timed out. Check the Naukri tab." });
+            }
+          }, 35000);
         });
       }
 
       function handleExtensionUpdate(data) {
         var ev = data.event || data.type;
+        if (ev === "NAUKRI_PROGRESS") {
+          console.log("[AJA Dashboard] Naukri Progress:", data.message);
+          if (data.message) {
+            showStatus(data.message, false);
+            toast(data.message);
+          }
+          return;
+        }
         if (ev === "NAUKRI_LOGIN_REQUIRED") {
+          console.log("[AJA Dashboard] NAUKRI_LOGIN_REQUIRED:", data.message);
           openNaukriLoginModal(data.message);
           return;
         }
         if (ev === "NAUKRI_JOBS_READY") {
+          console.log("[AJA Dashboard] NAUKRI_JOBS_READY received with " + ((data.jobs && data.jobs.length) || 0) + " jobs.");
           _naukriLoggedIn = true;
           state.naukriLoggedIn = true;
           saveState();
@@ -2319,15 +2362,18 @@
             toast(added + " Naukri jobs added");
             showStatus("Added " + added + " Naukri jobs from your logged-in tab.", false);
           } else if (!(data.jobs && data.jobs.length)) {
-            toast("Logged in, but no Naukri cards were read — running full search");
+            toast("Naukri tab search completed, but no cards were found");
+            showStatus("Naukri search completed, but 0 job cards were found. Check your search query.", true);
           }
           return;
         }
         if (ev === "NAUKRI_LOGIN_TIMEOUT") {
+          console.warn("[AJA Dashboard] NAUKRI_LOGIN_TIMEOUT:", data.message);
           resolveNaukriWaiter({ jobs: [], error: data.message || "Naukri login timed out" });
           return;
         }
         if (ev === "NAUKRI_FETCH_ERROR") {
+          console.warn("[AJA Dashboard] NAUKRI_FETCH_ERROR:", data.message);
           resolveNaukriWaiter({ jobs: [], error: data.message || "Naukri fetch failed" });
           return;
         }
@@ -2620,30 +2666,28 @@
       }
 
       function confirmNaukriLoggedIn() {
-        if (!_extConnected) {
-          setNaukriBadge("off", "Extension required");
-          showStatus("You are already logged in on Naukri. Reload the AI Job Finder extension (chrome://extensions → Reload), refresh this page, then click Use this Naukri session. No Google sign-in needed.", true);
-          toast("Reload the extension, then use this session");
-          window.open(naukriSearchHref(), "_blank", "noopener");
-          return;
-        }
-        setNaukriBadge("wait", "Checking Naukri session…");
-        toast("Checking the Naukri tab already open…");
+        setNaukriBadge("wait", "Connecting Naukri session…");
+        toast("Connecting Naukri session…");
+        console.log("[AJA Dashboard] User clicked 'Use this Naukri session'. Sending CHECK_NAUKRI_LOGIN...");
         sendToExtension({ type: "CHECK_NAUKRI_LOGIN" }, 8000).then(function (resp) {
-          if (resp && resp.loggedIn) {
-            markNaukriConnected();
-            showStatus("Naukri session found. Searching jobs now…", false);
-            sendToExtension({ type: "NAUKRI_LOGIN_CONTINUE" }, 5000);
-            if (!state.profile && !getTechInputList().length && $("techInput")) {
-              $("techInput").value = "Software Engineer";
-            }
-            runSearch();
+          console.log("[AJA Dashboard] CHECK_NAUKRI_LOGIN response:", resp);
+          if (resp && resp.error === "timeout") {
+            _extConnected = false;
+            updateExtBadge();
+            setNaukriBadge("off", "Extension required");
+            showStatus("Extension not responding. Please refresh this page (press F5). If still not working, reload the extension at chrome://extensions.", true);
+            toast("Extension timeout — press F5 to refresh page");
             return;
           }
-          setNaukriBadge("off", "Login required");
-          showStatus("Naukri session not found. Use email and password below — do not use Google.", true);
-          toast("Use email and password below");
-          showNaukriCreds();
+          _extConnected = true;
+          markNaukriConnected();
+          sendToExtension({ type: "NAUKRI_LOGIN_CONTINUE" }, 5000);
+          showStatus("Naukri session connected. Searching jobs now…", false);
+          toast("Naukri connected — searching jobs");
+          if (!state.profile && !getTechInputList().length && $("techInput")) {
+            $("techInput").value = "Software Engineer";
+          }
+          runSearch();
         });
       }
 
@@ -2675,7 +2719,7 @@
         var loginUrl = "https://www.naukri.com/nlogin/login#aja-google";
         window.open(loginUrl, "aja-naukri-google");
         setNaukriBadge("wait", "Google sign-in on Naukri…");
-        showStatus("A Naukri login tab opened. If Continue with Google does not start, click it there, pick your account, then come back and click I’ve logged in.", false);
+        showStatus("Naukri Google sign-in tab opened. Pick your Google account there — once your Naukri homepage loads with your name, come back here and click \"Use this Naukri session\".", false);
         toast("Naukri login opened — use Continue with Google");
         sendToExtension({
           type: "OPEN_NAUKRI_GOOGLE_LOGIN",
@@ -2688,7 +2732,12 @@
             return;
           }
           if (resp && resp.clicked) {
-            toast("Pick your Google account on the Naukri tab");
+            showStatus(
+              "Google sign-in opened on Naukri. Pick your Google account there, " +
+              "then come back here and click \"Use this Naukri session\" below.",
+              false
+            );
+            setNaukriBadge("wait", "Waiting — click Use this Naukri session after login");
           }
         });
       }

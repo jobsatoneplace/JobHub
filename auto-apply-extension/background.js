@@ -30,14 +30,14 @@
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const STORAGE_KEY = 'aja_state';     // auto-apply state in chrome.storage.local
-const ALARM_KEY   = 'aja_keepalive'; // alarm name for service-worker keep-alive
-const ALARM_MINS  = 0.4;             // ~24 seconds, within MV3 minimum of 0.1667 min
+const ALARM_KEY = 'aja_keepalive'; // alarm name for service-worker keep-alive
+const ALARM_MINS = 0.4;             // ~24 seconds, within MV3 minimum of 0.1667 min
 
 // Platforms where "Review Before Submit" is ALWAYS enforced (cannot be overridden)
 const ALWAYS_REVIEW_PLATFORMS = new Set(['linkedin', 'indeed', 'naukri']);
 
 // ── Naukri login-session fetch (one search tab, no job APIs) ────────────────
-const NAUKRI_HOSTS = ['https://www.naukri.com/*', 'https://*.naukri.com/*'];
+const NAUKRI_HOSTS = ['https://www.naukri.com/*', 'https://*.naukri.com/*', 'https://naukri.com/*'];
 const NAUKRI_LOGIN_MS = 180000;
 const NAUKRI_EXTRACT_TRIES = 4;
 
@@ -89,6 +89,15 @@ function waitForTabComplete(tabId, timeoutMs = 25000) {
   });
 }
 
+async function getAllNaukriTabs() {
+  try {
+    const allTabs = await chrome.tabs.query({});
+    return (allTabs || []).filter((t) => t.url && /naukri\.com/i.test(t.url));
+  } catch (_) {
+    return [];
+  }
+}
+
 async function sendToNaukriTab(tabId, msg) {
   try {
     return await chrome.tabs.sendMessage(tabId, msg);
@@ -103,7 +112,10 @@ async function sendToNaukriTab(tabId, msg) {
 }
 
 function tabUrlLooksLoggedIn(url) {
-  return /naukri\.com\/mnjuser\/|naukri\.com\/mnj\/(?:homepage|dashboard)/i.test(String(url || ''));
+  const s = String(url || '');
+  // Explicit logged-in paths
+  if (/naukri\.com\/mnjuser\/|naukri\.com\/mnj\/(?:homepage|dashboard)|naukri\.com\/mynaukri/i.test(s)) return true;
+  return false;
 }
 
 function tabUrlLooksLogin(url) {
@@ -112,13 +124,21 @@ function tabUrlLooksLogin(url) {
 
 async function naukriCookieLoggedIn() {
   try {
-    const names = ['nauk_at', 'nauk_lt', 'UNID'];
-    for (const name of names) {
-      const cookie = await chrome.cookies.get({ url: 'https://www.naukri.com/', name });
-      if (cookie && cookie.value) return true;
+    const domains = ['naukri.com', '.naukri.com', 'www.naukri.com'];
+    const names = ['nauk_at', 'nauk_lt', 'UNID', 'nauk_usid', 'ppid', 'nkwebuserid', 'logged_in'];
+    for (const url of ['https://www.naukri.com/', 'https://naukri.com/']) {
+      for (const name of names) {
+        const cookie = await chrome.cookies.get({ url, name }).catch(() => null);
+        if (cookie && cookie.value) return true;
+      }
     }
-    const all = await chrome.cookies.getAll({ domain: 'naukri.com' });
-    return (all || []).some((c) => /nauk_at|nauk_lt|^UNID$/i.test(c.name) && c.value);
+    for (const domain of domains) {
+      const all = await chrome.cookies.getAll({ domain }).catch(() => []);
+      if ((all || []).some((c) => /nauk_at|nauk_lt|nauk_usid|nkwebuserid|logged_in|^UNID$|^ppid$/i.test(c.name) && c.value)) {
+        return true;
+      }
+    }
+    return false;
   } catch (_) {
     return false;
   }
@@ -138,22 +158,40 @@ async function tabLooksLoggedIn(tab) {
 
 async function inspectNaukriTabs() {
   const cookieOn = await naukriCookieLoggedIn();
-  const tabs = await chrome.tabs.query({ url: NAUKRI_HOSTS });
+  const tabs = await getAllNaukriTabs();
+
+  // Prefer tabs whose URL directly signals a logged-in state or search page
   for (const tab of tabs) {
     if (tabUrlLooksLoggedIn(tab.url) || tabUrlLooksSearch(tab.url)) {
       return { loggedIn: true, tabId: tab.id, url: tab.url };
     }
   }
+
+  // Cookies confirmed — return logged-in
   if (cookieOn) {
-    return { loggedIn: true, tabId: tabs[0]?.id || null, url: tabs[0]?.url || null };
+    const bestTab = tabs.find((t) => !tabUrlLooksLogin(t.url)) || tabs[0];
+    return { loggedIn: true, tabId: bestTab?.id || null, url: bestTab?.url || null };
   }
+
+  // Ask content scripts on each tab — check all tabs before deciding
+  let candidateTabId = tabs[0]?.id || null;
+  let candidateUrl = tabs[0]?.url || null;
+  let hasLoginTab = false;
+
   for (const tab of tabs) {
     const info = await sendToNaukriTab(tab.id, { type: 'CHECK_NAUKRI_LOGIN' });
-    if (info && info.loggedIn) return { loggedIn: true, tabId: tab.id, url: tab.url };
-    if (info && info.loginPage) return { loggedIn: false, loginPage: true, tabId: tab.id, url: tab.url };
-    if (tabUrlLooksLogin(tab.url)) return { loggedIn: false, loginPage: true, tabId: tab.id, url: tab.url };
+    if (info && info.loggedIn) {
+      return { loggedIn: true, tabId: tab.id, url: tab.url };
+    }
+    if ((info && info.loginPage) || tabUrlLooksLogin(tab.url)) {
+      hasLoginTab = true;
+    } else if (!candidateTabId) {
+      candidateTabId = tab.id;
+      candidateUrl = tab.url;
+    }
   }
-  return { loggedIn: false, tabId: tabs[0]?.id || null, url: tabs[0]?.url || null };
+
+  return { loggedIn: false, loginPage: hasLoginTab, tabId: candidateTabId, url: candidateUrl };
 }
 
 function waitForNaukriLoginOrPoll(timeoutMs) {
@@ -195,22 +233,30 @@ async function openOrReuseNaukriTab(url, existingTabId) {
 }
 
 async function extractNaukriJobsFromTab(tabId) {
+  console.log('[AJA Background] Waiting for tab completion, tabId:', tabId);
   await waitForTabComplete(tabId);
-  await sleep(1800);
+  await sleep(1000);
   let last = { jobs: [], loggedIn: false };
   for (let i = 0; i < NAUKRI_EXTRACT_TRIES; i++) {
     if (naukriFetch.cancelled) return { cancelled: true, jobs: [] };
+    broadcastToDashboard({
+      type: 'NAUKRI_PROGRESS',
+      message: `Reading job listings from Naukri (attempt ${i + 1}/${NAUKRI_EXTRACT_TRIES})...`
+    });
+    console.log(`[AJA Background] Requesting EXTRACT_NAUKRI_JOBS try ${i + 1}/${NAUKRI_EXTRACT_TRIES} from tabId:`, tabId);
     last = await sendToNaukriTab(tabId, { type: 'EXTRACT_NAUKRI_JOBS' }) || last;
+    console.log('[AJA Background] Tab response:', last);
     if (last.jobs && last.jobs.length) return last;
     if (last.loginPage || last.loggedIn === false) return last;
     if (last.blocked) return last;
-    await sleep(1500);
+    await sleep(1200);
   }
   return last;
 }
 
 async function startNaukriFetch(msg) {
   if (naukriFetch.running) {
+    console.log('[AJA Background] A Naukri fetch is already running.');
     return { ok: false, reason: 'A Naukri fetch is already running.' };
   }
   naukriFetch.running = true;
@@ -219,9 +265,16 @@ async function startNaukriFetch(msg) {
   const location = msg.location || 'India';
   const searchUrl = buildNaukriSearchUrl(query, location);
   const loginUrl = 'https://www.naukri.com/nlogin/login?URL=' + encodeURIComponent(searchUrl);
+  console.log('[AJA Background] startNaukriFetch query:', query, 'location:', location, 'searchUrl:', searchUrl);
+
+  broadcastToDashboard({
+    type: 'NAUKRI_PROGRESS',
+    message: `Checking Naukri login session for "${query}"...`
+  });
 
   try {
     let session = await inspectNaukriTabs();
+    console.log('[AJA Background] initial inspectNaukriTabs:', session);
     if (!session.loggedIn) {
       broadcastToDashboard({
         type: 'NAUKRI_LOGIN_REQUIRED',
@@ -236,6 +289,7 @@ async function startNaukriFetch(msg) {
       if (loggedIn) session = { loggedIn: true, tabId };
 
       if (!session.loggedIn) {
+        console.log('[AJA Background] Naukri login not completed.');
         broadcastToDashboard({
           type: 'NAUKRI_LOGIN_TIMEOUT',
           message: 'Naukri login was not completed. Other platforms were still searched.',
@@ -244,17 +298,30 @@ async function startNaukriFetch(msg) {
       }
     }
 
+    broadcastToDashboard({
+      type: 'NAUKRI_PROGRESS',
+      message: `Navigating to Naukri search for "${query}"...`
+    });
+
     let extracted = { jobs: [] };
-    if (session.tabId && tabUrlLooksLoggedIn(session.url)) {
+    // If the tab is already on a matching search page, try extracting right away
+    if (session.tabId && tabUrlLooksSearch(session.url) && session.url.includes(naukriSlug(query))) {
+      console.log('[AJA Background] Extracting directly from existing search tabId:', session.tabId);
       extracted = await extractNaukriJobsFromTab(session.tabId);
     }
-    const tabId = await openOrReuseNaukriTab(searchUrl, tabUrlLooksLoggedIn(session.url) ? null : session.tabId);
-    const fromSearch = await extractNaukriJobsFromTab(tabId);
-    if (fromSearch && fromSearch.jobs && fromSearch.jobs.length) {
-      extracted = fromSearch;
-    } else if (!(extracted.jobs && extracted.jobs.length)) {
-      extracted = fromSearch || extracted;
+
+    // Otherwise navigate or open the specific search URL directly
+    if (!extracted.jobs || !extracted.jobs.length) {
+      const tabId = await openOrReuseNaukriTab(searchUrl, session.tabId);
+      console.log('[AJA Background] Search tab opened/reused, tabId:', tabId);
+      broadcastToDashboard({
+        type: 'NAUKRI_PROGRESS',
+        message: `Waiting for Naukri job listings to render...`
+      });
+      extracted = await extractNaukriJobsFromTab(tabId);
     }
+
+    console.log('[AJA Background] Final extracted jobs result:', extracted.jobs ? extracted.jobs.length : 0);
     if (extracted.cancelled) {
       broadcastToDashboard({ type: 'NAUKRI_FETCH_ERROR', message: 'Naukri search cancelled.' });
       return;
@@ -291,6 +358,11 @@ async function startNaukriFetch(msg) {
     }
 
     broadcastToDashboard({
+      type: 'NAUKRI_PROGRESS',
+      message: `Found ${extracted.jobs ? extracted.jobs.length : 0} live jobs on Naukri!`
+    });
+
+    broadcastToDashboard({
       type: 'NAUKRI_JOBS_READY',
       jobs: extracted.jobs || [],
       loggedIn: true,
@@ -309,14 +381,14 @@ async function startNaukriFetch(msg) {
 // ── In-memory engine state (rebuilt from storage on wake) ────────────────────
 let engineState = {
   running: false,
-  paused:  false,
+  paused: false,
   currentJobIndex: 0,
-  queue:    [],         // array of { job, recordId }
-  profile:  null,
+  queue: [],         // array of { job, recordId }
+  profile: null,
   appAnswers: {},
-  prefs:    {},
-  apiBase:  '',
-  authToken:'',
+  prefs: {},
+  apiBase: '',
+  authToken: '',
   activeTabId: null,
 };
 
@@ -386,10 +458,10 @@ async function updateStatus(recordId, status, extras = {}) {
   // Update local queue entry
   const entry = engineState.queue.find(e => e.recordId === recordId);
   if (entry) {
-    entry.status       = status;
-    entry.currentStep  = extras.current_step_name || entry.currentStep;
-    entry.stepsTotal   = extras.total_steps ?? entry.stepsTotal;
-    entry.stepsDone    = extras.steps_completed ?? entry.stepsDone;
+    entry.status = status;
+    entry.currentStep = extras.current_step_name || entry.currentStep;
+    entry.stepsTotal = extras.total_steps ?? entry.stepsTotal;
+    entry.stepsDone = extras.steps_completed ?? entry.stepsDone;
   }
   await persistState();
 
@@ -402,12 +474,12 @@ async function updateStatus(recordId, status, extras = {}) {
 
 // ── Cover letter generation (mirrors AI-Job-Finder.html buildCoverLetter) ────
 function buildCoverLetter(profile, job) {
-  const name    = profile?.name        || '[Your Name]';
-  const email   = profile?.email       || '[Your Email]';
-  const role    = profile?.preferredRole || 'Software Engineer';
-  const skills  = (profile?.skills || []).slice(0, 6).join(', ') || 'relevant technologies';
-  const exp     = profile?.experienceYears ? `${profile.experienceYears} years of` : 'relevant';
-  const title   = job?.title   || '[Job Title]';
+  const name = profile?.name || '[Your Name]';
+  const email = profile?.email || '[Your Email]';
+  const role = profile?.preferredRole || 'Software Engineer';
+  const skills = (profile?.skills || []).slice(0, 6).join(', ') || 'relevant technologies';
+  const exp = profile?.experienceYears ? `${profile.experienceYears} years of` : 'relevant';
+  const title = job?.title || '[Job Title]';
   const company = job?.company || '[Company]';
   return `${name}\n${email}\n\nHiring Manager,\n${company}\n\nDear Hiring Team,\n\n` +
     `I am writing to express my strong interest in the ${title} position at ${company}. ` +
@@ -497,12 +569,12 @@ async function sendFillMessage(tabId, recordId) {
     await chrome.tabs.sendMessage(tabId, {
       type: 'FILL_FORM',
       job,
-      profile:     engineState.profile,
-      appAnswers:  engineState.appAnswers,
+      profile: engineState.profile,
+      appAnswers: engineState.appAnswers,
       coverLetter,
       recordId,
-      apiBase:     engineState.apiBase,
-      authToken:   engineState.authToken,
+      apiBase: engineState.apiBase,
+      authToken: engineState.authToken,
       mode,        // 'review' | 'auto'
     });
   } catch (e) {
@@ -565,7 +637,7 @@ async function handleMessage(msg, sender) {
       const session = await inspectNaukriTabs();
       const targetUrl = session.loggedIn ? searchUrl : loginUrl;
       const tabId = await openOrReuseNaukriTab(targetUrl, session.tabId);
-      await chrome.tabs.update(tabId, { active: true }).catch(() => {});
+      await chrome.tabs.update(tabId, { active: true }).catch(() => { });
       await waitForTabComplete(tabId);
       await sleep(600);
       const tab = await chrome.tabs.get(tabId).catch(() => null);
@@ -585,7 +657,7 @@ async function handleMessage(msg, sender) {
         return { ok: true, loggedIn: true };
       }
       const tabId = await openOrReuseNaukriTab(loginUrl, session.tabId);
-      await chrome.tabs.update(tabId, { active: true }).catch(() => {});
+      await chrome.tabs.update(tabId, { active: true }).catch(() => { });
       await waitForTabComplete(tabId);
       await sleep(900);
       const clicked = await sendToNaukriTab(tabId, { type: 'CLICK_NAUKRI_GOOGLE' });
@@ -605,7 +677,7 @@ async function handleMessage(msg, sender) {
       const loginUrl = 'https://www.naukri.com/nlogin/login?URL=' + encodeURIComponent(searchUrl);
       const session = await inspectNaukriTabs();
       const tabId = await openOrReuseNaukriTab(loginUrl, session.tabId);
-      await chrome.tabs.update(tabId, { active: true }).catch(() => {});
+      await chrome.tabs.update(tabId, { active: true }).catch(() => { });
       await waitForTabComplete(tabId);
       await sleep(800);
       const filled = await sendToNaukriTab(tabId, { type: 'FILL_NAUKRI_LOGIN', username, password });
@@ -640,12 +712,12 @@ async function handleMessage(msg, sender) {
       // Enqueue jobs on backend first
       const enqueueRes = await apiPost('/auto-apply/enqueue', {
         jobs: msg.queue.map(j => ({
-          id:       j.id,
-          title:    j.title,
-          company:  j.company,
-          url:      j.url || j.careersUrl || j.job_url,
+          id: j.id,
+          title: j.title,
+          company: j.company,
+          url: j.url || j.careersUrl || j.job_url,
           platform: j.platform,
-          match:    j.match || j.match_score,
+          match: j.match || j.match_score,
         })),
       });
 
@@ -654,7 +726,7 @@ async function handleMessage(msg, sender) {
       const queueEntries = msg.queue.map((job, i) => ({
         job,
         recordId: records[i]?.id || null,
-        status:   'queued',
+        status: 'queued',
         stepsDone: 0,
         stepsTotal: null,
         currentStep: null,
@@ -662,16 +734,16 @@ async function handleMessage(msg, sender) {
 
       engineState = {
         ...engineState,
-        running:          true,
-        paused:           false,
-        currentJobIndex:  0,
-        queue:            queueEntries,
-        profile:          msg.profile,
-        appAnswers:       msg.appAnswers || {},
-        prefs:            msg.prefs     || {},
-        apiBase:          msg.apiBase   || '',
-        authToken:        msg.authToken || '',
-        activeTabId:      null,
+        running: true,
+        paused: false,
+        currentJobIndex: 0,
+        queue: queueEntries,
+        profile: msg.profile,
+        appAnswers: msg.appAnswers || {},
+        prefs: msg.prefs || {},
+        apiBase: msg.apiBase || '',
+        authToken: msg.authToken || '',
+        activeTabId: null,
       };
       await persistState();
       processNextJob();
@@ -693,7 +765,7 @@ async function handleMessage(msg, sender) {
 
     case 'STOP_AUTO_APPLY':
       engineState.running = false;
-      engineState.paused  = false;
+      engineState.paused = false;
       await persistState();
       broadcastToDashboard({ type: 'STOPPED' });
       return { ok: true };
@@ -746,7 +818,7 @@ async function handleMessage(msg, sender) {
       // Try AI classification first
       const classified = await apiPost('/auto-apply/classify-question', {
         question,
-        profile:             engineState.profile || {},
+        profile: engineState.profile || {},
         application_answers: engineState.appAnswers || {},
       });
 
@@ -754,15 +826,15 @@ async function handleMessage(msg, sender) {
         // We got a confident answer — send it back to content.js
         await apiPost(`/auto-apply/${recordId}/questions`, {
           question,
-          answer:       classified.answer,
+          answer: classified.answer,
           answered_by: 'ai',
         });
         if (engineState.activeTabId) {
           chrome.tabs.sendMessage(engineState.activeTabId, {
-            type:     'USER_ANSWER_PROVIDED',
+            type: 'USER_ANSWER_PROVIDED',
             recordId,
             question,
-            answer:   classified.answer,
+            answer: classified.answer,
           });
         }
         await updateStatus(recordId, 'in-progress');
@@ -771,9 +843,9 @@ async function handleMessage(msg, sender) {
         broadcastToDashboard({ type: 'NEEDS_USER_INPUT', recordId, question, classified });
         // Show browser notification
         chrome.notifications.create(`needs-input-${recordId}`, {
-          type:    'basic',
+          type: 'basic',
           iconUrl: 'icons/icon48.png',
-          title:   'Auto Apply — Input Required',
+          title: 'Auto Apply — Input Required',
           message: `Question on job application: "${question.slice(0, 80)}..."`,
         });
       }
@@ -785,7 +857,7 @@ async function handleMessage(msg, sender) {
       const finalStatus = success ? 'submitted' : 'unknown';
       await updateStatus(recordId, finalStatus, {
         submission_result: success ? 'success' : 'unknown',
-        adapter_used:      adapterUsed,
+        adapter_used: adapterUsed,
       });
       await advanceQueue();
       return { ok: true };
@@ -800,11 +872,11 @@ async function handleMessage(msg, sender) {
 
     case 'GET_STATE':
       return {
-        running:   engineState.running,
-        paused:    engineState.paused,
-        total:     engineState.queue.length,
-        current:   engineState.currentJobIndex,
-        queue:     engineState.queue,
+        running: engineState.running,
+        paused: engineState.paused,
+        total: engineState.queue.length,
+        current: engineState.currentJobIndex,
+        queue: engineState.queue,
       };
 
     default:
@@ -823,7 +895,7 @@ async function broadcastToDashboard(msg) {
     const tabs = await chrome.tabs.query({});
     for (const tab of tabs) {
       if (tab.url && (tab.url.includes('AI-Job-Finder') || tab.url.includes('ai-job-finder'))) {
-        chrome.tabs.sendMessage(tab.id, { ...msg, type: 'DASHBOARD_UPDATE', event: msg.type }).catch(() => {});
+        chrome.tabs.sendMessage(tab.id, { ...msg, type: 'DASHBOARD_UPDATE', event: msg.type }).catch(() => { });
       }
     }
   } catch (_) { /* ignore — dashboard may not be open */ }
